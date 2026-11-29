@@ -816,11 +816,12 @@
           <div style="display:grid;grid-template-columns:190px 1fr;gap:20px" class="resp-1"><div style="text-align:center"><div style="position:relative;width:165px;margin:0 auto">${im(u.big || 'av_tuananh_big', 'av', '')}<label style="position:absolute;right:4px;bottom:4px;width:44px;height:44px;border-radius:50%;background:var(--blue);color:#fff;display:grid;place-items:center;border:3px solid #fff;cursor:pointer">${ic('camera')}<input type="file" accept="image/*" id="ac-photo" style="position:absolute;inset:0;opacity:0;cursor:pointer"></label></div><label class="btn btn-soft" style="margin-top:14px;width:162px;position:relative;color:var(--navy)">${ic('camera')}\u0110\u1ed5i \u1ea3nh<input type="file" accept="image/*" id="ac-photo2" style="position:absolute;inset:0;opacity:0;cursor:pointer"></label></div>
             <div class="grid" style="grid-template-columns:1fr 1fr;gap:16px 22px">
               <div class="field"><label>M\u00e3 sinh vi\u00ean</label><input class="input ro" readonly value="${u.id}" style="background:#eef1f5;color:var(--muted)"></div>
-              <div class="field"><label for="ac-name">H\u1ecd v\u00e0 t\u00ean <span class="req">*</span></label><input id="ac-name" class="input" value="${esc(u.name)}"></div>
-              <div class="field"><label for="ac-fac">Khoa <span class="req">*</span></label>${sel('ac-fac', ['C\u00f4ng ngh\u1ec7 th\u00f4ng tin', 'Kinh t\u1ebf', 'Ngo\u1ea1i ng\u1eef', 'S\u01b0 ph\u1ea1m', '\u0110i\u1ec7n \u2013 \u0110i\u1ec7n t\u1eed', 'X\u00e2y d\u1ef1ng'], u.faculty)}</div>
-              <div class="field"><label for="ac-cls">L\u1edbp <span class="req">*</span></label>${sel('ac-cls', ['CNTT K26', 'CNTT K25', 'KT K26', 'NN K26', 'SP K25', '\u0110\u0110T K26', 'XD K26'], u.cls)}</div>
+              <div class="field"><label for="ac-name">H\u1ecd v\u00e0 t\u00ean</label><input id="ac-name" class="input ro" readonly value="${esc(u.name)}" style="background:#eef1f5"></div>
+              <div class="field"><label for="ac-fac">Khoa</label><input id="ac-fac" class="input ro" readonly value="${esc(u.faculty || 'Ch\u01b0a c\u1eadp nh\u1eadt')}" style="background:#eef1f5"></div>
+              <div class="field"><label for="ac-cls">L\u1edbp</label><input id="ac-cls" class="input ro" readonly value="${esc(u.cls || 'Ch\u01b0a c\u1eadp nh\u1eadt')}" style="background:#eef1f5"></div>
               <div class="field"><label>Email <span class="req">*</span></label><input class="input ro" readonly value="${esc(u.email)}" style="background:#eef1f5"></div>
-              <div class="field"><label>S\u1ed1 \u0111i\u1ec7n tho\u1ea1i <span class="req">*</span></label><input class="input ro" readonly value="${esc(u.phone)}" placeholder="Ch\u01b0a c\u1eadp nh\u1eadt" style="background:#eef1f5"></div></div></div>
+              <div class="field"><label>S\u1ed1 \u0111i\u1ec7n tho\u1ea1i <span class="req">*</span></label><input class="input ro" readonly value="${esc(u.phone)}" placeholder="Ch\u01b0a c\u1eadp nh\u1eadt" style="background:#eef1f5"></div>
+              <p class="muted small" style="grid-column:1/-1;display:flex;gap:8px;align-items:flex-start">${ic('shield-check')}<span>H\u1ecd t\u00ean, m\u00e3 sinh vi\u00ean, khoa, l\u1edbp l\u1ea5y t\u1eeb danh s\u00e1ch c\u1ee7a tr\u01b0\u1eddng n\u00ean kh\u00f4ng s\u1eeda t\u1ea1i \u0111\u00e2y. N\u1ebfu sai, h\u00e3y g\u1eedi y\u00eau c\u1ea7u \u0111i\u1ec1u ch\u1ec9nh t\u1edbi Ph\u00f2ng \u0110\u00e0o t\u1ea1o qua m\u1ee5c H\u1ed7 tr\u1ee3.</span></p></div></div>
           <hr class="hr" style="margin:22px 0 16px">
           <h2 style="font-size:21px;display:flex;align-items:center;gap:14px"><i style="width:5px;height:28px;border-radius:3px;background:var(--blue);display:inline-block"></i>Li\u00ean h\u1ec7 kh\u1ea9n c\u1ea5p</h2><p class="muted small" style="margin:4px 0 14px 20px">Th\u00f4ng tin n\u00e0y s\u1ebd \u0111\u01b0\u1ee3c s\u1eed d\u1ee5ng khi c\u1ea7n li\u00ean h\u1ec7 trong c\u00e1c tr\u01b0\u1eddng h\u1ee3p kh\u1ea9n c\u1ea5p.</p>
           <div class="grid g3" style="gap:20px"><div class="field"><label for="ac-en">H\u1ecd v\u00e0 t\u00ean <span class="req">*</span></label><input id="ac-en" class="input" placeholder="Nh\u1eadp h\u1ecd v\u00e0 t\u00ean ng\u01b0\u1eddi li\u00ean h\u1ec7" value="${esc(u.emergency.name)}"></div><div class="field"><label for="ac-er">M\u1ed1i quan h\u1ec7 <span class="req">*</span></label>${sel('ac-er', [['', 'Ch\u1ecdn m\u1ed1i quan h\u1ec7'], 'B\u1ed1', 'M\u1eb9', 'Anh/Ch\u1ecb/Em', 'Ng\u01b0\u1eddi gi\u00e1m h\u1ed9', 'Kh\u00e1c'], u.emergency.relation)}</div><div class="field"><label for="ac-ep">S\u1ed1 \u0111i\u1ec7n tho\u1ea1i <span class="req">*</span></label><input id="ac-ep" class="input" placeholder="Nh\u1eadp s\u1ed1 \u0111i\u1ec7n tho\u1ea1i" value="${esc(u.emergency.phone)}" inputmode="tel"></div></div>
@@ -859,22 +860,25 @@
         f.onsubmit = (e) => {
           e.preventDefault();
           const err = f.querySelector('#ac-err'); const fail = (m) => { err.textContent = m; err.hidden = false; };
-          const name = f.querySelector('#ac-name').value.trim(); const en = f.querySelector('#ac-en').value.trim(); const er = f.querySelector('#ac-er').value; const ep = f.querySelector('#ac-ep').value.trim();
-          if (!name) return fail('H\u1ecd v\u00e0 t\u00ean kh\u00f4ng \u0111\u01b0\u1ee3c \u0111\u1ec3 tr\u1ed1ng.');
+          const en = f.querySelector('#ac-en').value.trim(); const er = f.querySelector('#ac-er').value; const ep = f.querySelector('#ac-ep').value.trim();
           if (!en || !er || !ep) return fail('Vui l\u00f2ng \u0111i\u1ec1n \u0111\u1ee7 th\u00f4ng tin li\u00ean h\u1ec7 kh\u1ea9n c\u1ea5p.');
           if (!/^0\d{9}$/.test(ep.replace(/\s/g, ''))) return fail('S\u1ed1 \u0111i\u1ec7n tho\u1ea1i li\u00ean h\u1ec7 kh\u1ea9n c\u1ea5p g\u1ed3m 10 ch\u1eef s\u1ed1.');
-          u.name = name; u.faculty = f.querySelector('#ac-fac').value; u.cls = f.querySelector('#ac-cls').value; u.emergency = { name: en, relation: er, phone: ep };
+          u.emergency = { name: en, relation: er, phone: ep };
           K.save(); App.toast('\u0110\u00e3 l\u01b0u thay \u0111\u1ed5i'); App.refresh();
         };
       }
       const pf = root.querySelector('#pw-f');
-      if (pf) pf.onsubmit = (e) => {
+      if (pf) pf.onsubmit = async (e) => {
         e.preventDefault(); const err = pf.querySelector('#pw-err'); const fail = (m) => { err.textContent = m; err.hidden = false; };
+        const btn = pf.querySelector('button.btn-red'); if (btn.disabled) return;
         const o = pf.querySelector('#pw-o').value, n = pf.querySelector('#pw-n').value, n2 = pf.querySelector('#pw-n2').value;
-        if (o !== u.password) return fail('M\u1eadt kh\u1ea9u hi\u1ec7n t\u1ea1i kh\u00f4ng \u0111\u00fang.');
-        if (n.length < 8) return fail('M\u1eadt kh\u1ea9u m\u1edbi c\u1ea7n t\u1ed1i thi\u1ec3u 8 k\u00fd t\u1ef1.');
+        if (!o) return fail('Nh\u1eadp m\u1eadt kh\u1ea9u hi\u1ec7n t\u1ea1i.');
         if (n !== n2) return fail('M\u1eadt kh\u1ea9u nh\u1eadp l\u1ea1i kh\u00f4ng kh\u1edbp.');
-        u.password = n; K.save(); App.toast('\u0110\u00e3 c\u1eadp nh\u1eadt m\u1eadt kh\u1ea9u'); App.refresh();
+        err.hidden = true; btn.disabled = true;
+        let r; try { r = await App.XM.changePassword(u.id, o, n); } catch (ex) { r = { ok: false, message: 'Kh\u00f4ng \u0111\u1ed5i \u0111\u01b0\u1ee3c m\u1eadt kh\u1ea9u: ' + ex.message }; } finally { btn.disabled = false; }
+        if (!r.ok) return fail(r.message);
+        K.db.session = Object.assign({}, K.db.session, { authVer: r.authVer }); K.save();
+        App.toast('\u0110\u00e3 c\u1eadp nh\u1eadt m\u1eadt kh\u1ea9u'); App.refresh();
       };
       root.querySelectorAll('[data-sess]').forEach((b) => b.onclick = () => { K.db.sessions = (K.db.sessions || [{ id: 1, d: 'Tr\u00ecnh duy\u1ec7t hi\u1ec7n t\u1ea1i', loc: 'Vinh, Ngh\u1ec7 An', t: '\u0110ang ho\u1ea1t \u0111\u1ed9ng', cur: true }, { id: 2, d: 'iPhone 13 \u00b7 Safari', loc: 'Vinh, Ngh\u1ec7 An', t: '14/10/2026 21:10' }, { id: 3, d: 'Laptop \u00b7 Chrome', loc: 'H\u00e0 N\u1ed9i', t: '02/10/2026 08:45' }]).filter((s) => String(s.id) !== b.dataset.sess); K.save(); App.toast('\u0110\u00e3 \u0111\u0103ng xu\u1ea5t thi\u1ebft b\u1ecb'); App.refresh(); });
       const up = root.querySelector('#doc-up');
