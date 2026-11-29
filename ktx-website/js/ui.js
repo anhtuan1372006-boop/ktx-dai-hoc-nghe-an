@@ -136,7 +136,7 @@
     if (changed) { root.classList.remove('enter'); void root.offsetWidth; root.classList.add('enter'); }
     App.cleanup && App.cleanup(); App.cleanup = null;
     root.innerHTML = page.render(param);
-    document.title = (page.title ? page.title + ' · ' : '') + 'Ký túc xá ĐH Nghệ An';
+    document.title = key === 'trang-chu' ? page.title : (page.title ? page.title + ' · ' : '') + 'Ký túc xá ĐH Nghệ An';
     App.icons(root);
     App.bindCommon(root);
     if (page.mount) page.mount(root, param);

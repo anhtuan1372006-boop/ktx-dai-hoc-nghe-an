@@ -1,9 +1,17 @@
 """Build: (1) mo-tren-may.html for local viewing, (2) dist/ with ASCII-escaped JS/CSS so text decodes
 correctly even when a server omits the charset header."""
-import sys, os, shutil, re
+import sys, os, shutil, re, subprocess
 
 d = os.path.abspath(sys.argv[1])
 body = open(os.path.join(d, 'index.html'), encoding='utf8').read()
+home_marker = r'<!-- public-home:start -->.*?<!-- public-home:end -->'
+if re.search(home_marker, body, re.S):
+    home = subprocess.run(
+        ['node', os.path.join(os.path.dirname(__file__), 'prerender_home.cjs'), d],
+        check=True, capture_output=True, encoding='utf8',
+    ).stdout
+    body = re.sub(home_marker, lambda _: '<!-- public-home:start -->' + home + '<!-- public-home:end -->', body, count=1, flags=re.S)
+    open(os.path.join(d, 'index.html'), 'w', encoding='utf8').write(body)
 if body.lstrip().lower().startswith('<!doctype'):  # index.html is already a full document
     html = body
 else:

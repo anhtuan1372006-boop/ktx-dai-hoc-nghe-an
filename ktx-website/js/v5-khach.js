@@ -101,7 +101,7 @@
 
   // ============ Trang chủ ============
   P['trang-chu'] = {
-    title: 'Trang chủ',
+    title: 'Hệ thống ký túc xá trường Đại học Nghệ An',
     render: () => {
       const t4 = typeInfo(4), t6 = typeInfo(6);
       const evs = K.db.events.slice().sort((a, b) => b.date.localeCompare(a.date)).slice(0, 3);
@@ -123,7 +123,7 @@
         ${[['ic-building', b2(K.khus().length), 'Tầng nhà'], ['ic-bed', b2(K.db.rooms.length), 'Phòng ở'], ['ic-users', b2(K.db.students.filter((x) => x.status === 'dang-o').length), 'Sinh viên'], ['ic-bed-check', b2(K.db.rooms.reduce((n, r) => n + K.freeBeds(r.code), 0)), 'Chỗ trống'], ['ic-database', '', 'Số liệu thực tế']].map(([i, n, t], k) => `<div class="s13-it s13-${k + 1}">${mk(i, 's13-ic')}${n ? `<b class="t13">${n}</b>` : ''}<span class="t13">${t}</span></div>`).join('')}
       </div></section>
       <div class="home-flow">
-        <section class="hs">${head('01', 'Chọn một nơi ở phù hợp', 'Không gian tiện nghi, an toàn, thân thiện cho hành trình đại học của bạn.', ['Xem tất cả phòng ở', 'phong-o'])}
+        <section class="hs">${head('01', 'Hệ thống ký túc xá trường Đại học Nghệ An', 'Tìm phòng, đăng ký lưu trú, tra cứu hồ sơ, theo dõi hóa đơn và gửi yêu cầu sửa chữa trên cổng sinh viên.', ['Xem tất cả phòng ở', 'phong-o'])}
           <div class="hcards">${[['h_room4', 'Phòng 4 người', 'Không gian rộng rãi, thoáng mát dành cho nhóm bạn thân.', 'users', 'cap4', t4], ['h_room6', 'Phòng 6 người', 'Phù hợp với sinh viên yêu thích sự sẻ chia và kết nối.', 'house', 'cap6', t6], ['h_common', 'Không gian sinh hoạt', 'Phòng sinh hoạt chung, khu tự học, thư viện mini và nhiều tiện ích khác.', 'sofa', 'tien-ich', null]].map(([img, t, d, i, go, info]) => `<article class="hcard"><img src="${K.A(img)}" alt="${t}"><div class="hcard-b"><h3>${t}</h3><p>${ic(i)}<span>${d}</span></p>${info ? `<div class="hcard-meta"><span>${info.free ? 'Còn ' + info.free + ' giường' : 'Tạm hết giường'}</span><span>Từ ${money(info.price)}/tháng</span></div>` : '<div class="hcard-meta"><span>Mở cửa 6:00 – 23:00</span><span>Miễn phí</span></div>'}<a href="#" class="hs-link" data-room="${go}">Xem chi tiết ${ic('arrow-right')}</a></div></article>`).join('')}</div></section>
         <section class="hs hs-ready">${head('02', 'Sẵn sàng ngày nhập học', 'Đăng ký lưu trú trực tuyến và chuẩn bị hành trang thật dễ dàng.')}
           <div class="ready"><div class="rtiles">${[['file-search', 'Tra cứu hồ sơ', 'Xem trạng thái đăng ký của bạn.', 'tra-cuu'], ['credit-card', 'Thanh toán', 'Thanh toán phí lưu trú trực tuyến.', 'sv-hoa-don'], ['wrench', 'Yêu cầu sửa chữa', 'Gửi yêu cầu hỗ trợ khi cần thiết.', 'sv-sua-chua'], ['book-open-check', 'Hướng dẫn', 'Xem hướng dẫn từng bước chi tiết.', 'huong-dan']].map(([i, t, d, g]) => `<a href="#" class="rtile" data-go="${g}"><span class="rt-ic">${ic(i)}</span><b>${t}</b><small>${d}</small></a>`).join('')}</div>
