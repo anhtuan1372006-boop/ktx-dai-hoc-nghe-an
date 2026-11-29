@@ -197,7 +197,7 @@
             <div style="display:flex;justify-content:space-between;align-items:center;margin-top:18px"><label class="check"><input type="checkbox" id="lg-rem" checked>Ghi nhớ đăng nhập</label><a href="#" data-go="quen-mat-khau" style="color:var(--blue-700);text-decoration:underline;font-weight:500">Quên mật khẩu?</a></div>
             <button class="btn btn-red btn-block btn-lg" style="margin-top:28px;height:58px;font-size:20px">Đăng nhập ${ic('arrow-right')}</button>
             <div class="or">hoặc</div>
-            <p style="text-align:center;font-size:17px;color:var(--navy)">Chưa có tài khoản? <a href="#" data-go="dang-ky" style="color:var(--red);font-weight:700;margin-left:8px">Đăng ký ${ic('arrow-right')}</a></p>
+            <p style="text-align:center;font-size:17px;color:var(--navy)">Chưa kích hoạt tài khoản? <a href="#" data-go="dang-ky" style="color:var(--red);font-weight:700;margin-left:8px">Kích hoạt ${ic('arrow-right')}</a></p>
             <button type="button" class="help-box" id="lg-help">${ic('circle-help')}<span><b>Cần hỗ trợ đăng nhập?</b><small>Liên hệ Ban quản lý ký túc xá để được hỗ trợ.</small></span>${ic('arrow-right')}</button>
           </form></div></div>`;
     },
@@ -207,20 +207,26 @@
       root.querySelector('#lg-help').onclick = () => App.modal({ title: 'Hỗ trợ đăng nhập', body: `<p style="line-height:1.6">Liên hệ Ban quản lý ký túc xá qua hotline <b>${K.db.general.hotline}</b> hoặc email <b>${K.db.general.email}</b>.</p>
         <div class="card" style="box-shadow:none;background:var(--blue-50);padding:16px 18px;margin-top:16px"><b style="color:var(--navy)">Tài khoản dùng thử</b>
         <div class="info-list" style="margin-top:8px"><div>${ic('graduation-cap')}<span>Sinh viên: <b>SV260001</b> / <b>12345678</b></span><button class="btn btn-sm btn-red" data-fill="student">Dùng</button></div>
-        <div>${ic('shield-check')}<span>Ban quản lý: <b>admin</b> / <b>admin123</b></span><button class="btn btn-sm btn-red" data-fill="admin">Dùng</button></div></div></div>`,
-        onMount: (el, close) => el.querySelectorAll('[data-fill]').forEach((b) => b.onclick = () => { close(); doLogin(b.dataset.fill, b.dataset.fill === 'admin' ? 'admin' : 'SV260001', b.dataset.fill === 'admin' ? 'admin123' : '12345678'); }) });
-      function doLogin(role, id, pw) {
+        <div>${ic('shield-check')}<span>Ban quản lý: <b>admin</b> / <b>admin123</b></span><button class="btn btn-sm btn-red" data-fill="admin">Dùng</button></div></div>
+        <p class="small muted" style="margin-top:10px;line-height:1.6">Muốn thử luồng kích hoạt tài khoản mới: vào <a href="#" data-go="dang-ky">Kích hoạt tài khoản</a> với mã <b>SV260401</b>, rồi xem mã trong <a href="#" data-go="hop-thu-demo">Hộp thư mô phỏng</a>.</p></div>`,
+        onMount: (el, close) => {
+          el.querySelectorAll('[data-fill]').forEach((b) => b.onclick = () => { close(); doLogin(b.dataset.fill, b.dataset.fill === 'admin' ? 'admin' : 'SV260001', b.dataset.fill === 'admin' ? 'admin123' : '12345678'); });
+          el.querySelectorAll('[data-go]').forEach((a) => a.onclick = (e) => { e.preventDefault(); close(); App.go(a.dataset.go); });
+        } });
+      // mật khẩu được kiểm tra bằng giá trị băm PBKDF2; sai nhiều lần sẽ bị tạm khóa (v15-xacminh-core.js)
+      let pending = false;
+      async function doLogin(role, id, pw) {
         const err = root.querySelector('#lg-err');
         const fail = (m) => { if (err) { err.textContent = m; err.hidden = false; } };
-        if (!id || !pw) return fail('Vui lòng nhập đầy đủ tài khoản và mật khẩu.');
-        if (role === 'admin') {
-          if (!((id === 'admin' || id === 'quanly@dhna.edu.vn') && pw === (K.db.adminPw || 'admin123'))) return fail('Tên đăng nhập hoặc mật khẩu không đúng.');
-          K.db.session = { role: 'admin', temp: !root.querySelector('#lg-rem').checked };
-        } else {
-          const s = K.db.students.find((x) => x.id.toLowerCase() === id.toLowerCase() || x.email.toLowerCase() === id.toLowerCase());
-          if (!s || s.password !== pw) return fail('Mã sinh viên/email hoặc mật khẩu không đúng.');
-          K.db.session = { role: 'student', id: s.id, temp: !root.querySelector('#lg-rem').checked };
-        }
+        if (pending) return;
+        if (err) err.hidden = true;
+        const btn = root.querySelector('#lg-form button.btn-red');
+        pending = true; if (btn) btn.disabled = true;
+        let r;
+        try { r = await App.XM.login(role, id, pw); } catch (e) { r = { ok: false, message: 'Không đăng nhập được: ' + e.message }; } finally { pending = false; if (btn) btn.disabled = false; }
+        if (!r.ok) { if (App.key === 'dang-nhap') fail(r.message); return; }
+        const rem = root.querySelector('#lg-rem');
+        K.db.session = Object.assign({}, r.session, { temp: rem ? !rem.checked : true });
         try { sessionStorage.setItem('ktx-alive', '1'); } catch (e) { /* ignore */ }
         K.save(); App.st.login = null;
         const next = App.pendingRoute; App.pendingRoute = null;
@@ -232,93 +238,9 @@
     },
   };
 
-  // ============ 5. Đăng ký tài khoản ============
-  P['dang-ky'] = {
-    title: 'Đăng ký tài khoản',
-    render: () => `<div class="auth auth-reg"><div class="left">${App.brand(false)}
-      <form class="reg-card" id="rg-form" novalidate>
-        <div class="reg-steps"><span class="stepnum on" style="width:40px;height:40px">1</span><b style="color:var(--red);font-weight:600">Tài khoản</b><span class="ln"></span><span class="stepnum" style="background:#fff">2</span><span style="color:var(--text)">Thông tin lưu trú</span></div>
-        <h2>Tạo tài khoản sinh viên${spark}</h2><p class="sub">Thông tin của bạn để bắt đầu đăng ký lưu trú.</p>
-        <div class="reg-form">
-          <div class="field"><label for="rg-name">Họ và tên</label><div class="iwrap">${ic('user-round')}<input id="rg-name" class="input" placeholder="Nhập họ và tên của bạn" autocomplete="name"></div></div>
-          <div class="field"><label for="rg-id">Mã sinh viên</label><div class="iwrap">${ic('graduation-cap')}<input id="rg-id" class="input" placeholder="Nhập mã sinh viên"></div></div>
-          <div class="field"><label for="rg-mail">Email</label><div class="iwrap">${ic('mail')}<input id="rg-mail" type="email" class="input" placeholder="Nhập email của bạn" autocomplete="email"></div></div>
-          <div class="field"><label for="rg-phone">Số điện thoại</label><div class="iwrap">${ic('phone')}<input id="rg-phone" class="input" placeholder="Nhập số điện thoại" inputmode="tel"></div></div>
-          <div class="field"><label for="rg-pw">Mật khẩu</label><div class="iwrap">${ic('lock-keyhole')}<input id="rg-pw" type="password" class="input" placeholder="Nhập mật khẩu" autocomplete="new-password"><button type="button" class="eye" aria-label="Hiện mật khẩu">${ic('eye')}</button></div><small class="muted" style="font-size:14.5px">Tối thiểu 8 ký tự</small></div>
-          <div class="field"><label for="rg-pw2">Xác nhận mật khẩu</label><div class="iwrap">${ic('lock-keyhole')}<input id="rg-pw2" type="password" class="input" placeholder="Nhập lại mật khẩu" autocomplete="new-password"><button type="button" class="eye" aria-label="Hiện mật khẩu">${ic('eye')}</button></div></div>
-        </div>
-        <label class="check" style="margin-top:22px;font-size:16.5px"><input type="checkbox" id="rg-agree" style="width:26px;height:26px;border-radius:7px;border-color:#1c3a8e">Tôi đồng ý với <a href="#" id="rg-terms" style="text-decoration:underline">điều khoản sử dụng</a></label>
-        <p class="err" id="rg-err" style="margin-top:10px" hidden></p>
-        <button class="btn btn-red btn-block btn-lg" style="margin-top:22px;height:54px;font-size:20px">Tạo tài khoản ${ic('arrow-right')}</button>
-        <div class="or" style="margin:24px 0 0;font-size:15px;color:var(--ink)"><span>Đã có tài khoản? <a href="#" data-go="dang-nhap" style="text-decoration:underline">Đăng nhập</a></span></div>
-      </form></div>
-      <div class="right"><a href="#" class="back-link" data-go="trang-chu">Về trang giới thiệu ${ic('arrow-right')}</a></div></div>`,
-    mount: (root) => {
-      root.querySelector('#rg-terms').onclick = (e) => { e.preventDefault(); App.modal({ title: 'Điều khoản sử dụng', body: `<ol style="line-height:1.8;padding-left:20px;margin:0">${['Thông tin đăng ký phải chính xác, trùng khớp với hồ sơ sinh viên của nhà trường.', 'Mỗi sinh viên chỉ được tạo một tài khoản trên cổng ký túc xá.', 'Bạn chịu trách nhiệm bảo mật mật khẩu và mọi thao tác trên tài khoản của mình.', ...App.RULES.slice(0, 3)].map((x) => `<li>${x}</li>`).join('')}</ol>`, foot: `<button class="btn btn-red" data-ok>Tôi đồng ý</button>`, onMount: (el, close) => el.querySelector('[data-ok]').onclick = () => { root.querySelector('#rg-agree').checked = true; close(); } }); };
-      root.querySelector('#rg-form').onsubmit = (e) => {
-        e.preventDefault();
-        const v = (id) => root.querySelector(id).value.trim();
-        const err = root.querySelector('#rg-err');
-        const fail = (m) => { err.textContent = m; err.hidden = false; };
-        const name = v('#rg-name'), id = v('#rg-id').toUpperCase(), mail = v('#rg-mail'), phone = v('#rg-phone'), pw = root.querySelector('#rg-pw').value, pw2 = root.querySelector('#rg-pw2').value;
-        if (!name || !id || !mail || !phone || !pw) return fail('Vui lòng điền đầy đủ các trường thông tin.');
-        if (!/^SV\d{6}$/.test(id)) return fail('Mã sinh viên gồm “SV” và 6 chữ số, ví dụ SV260099.');
-        if (!/^\S+@\S+\.\S+$/.test(mail)) return fail('Email chưa đúng định dạng.');
-        if (!/^0\d{9}$/.test(phone.replace(/\s/g, ''))) return fail('Số điện thoại gồm 10 chữ số, bắt đầu bằng 0.');
-        if (pw.length < 8) return fail('Mật khẩu cần tối thiểu 8 ký tự.');
-        if (pw !== pw2) return fail('Mật khẩu xác nhận không khớp.');
-        if (!root.querySelector('#rg-agree').checked) return fail('Bạn cần đồng ý với điều khoản sử dụng.');
-        if (K.db.students.some((s) => s.id === id || s.email.toLowerCase() === mail.toLowerCase())) return fail('Mã sinh viên hoặc email đã được đăng ký. Hãy đăng nhập.');
-        K.db.students.push({ id, name, email: mail, phone: phone.replace(/\s/g, ''), password: pw, faculty: '', cls: '', course: '2026 – 2030', room: null, bed: null, status: 'moi', avatar: 'av_hoanganh', emergency: { name: '', relation: '', phone: '' } });
-        K.db.session = { role: 'student', id };
-        K.save();
-        App.toast('Tạo tài khoản thành công. Tiếp tục bước thông tin lưu trú.');
-        App.go('sv-dang-ky-luu-tru');
-      };
-    },
-  };
-
-  // ============ 6. Quên mật khẩu ============
-  P['quen-mat-khau'] = {
-    title: 'Khôi phục mật khẩu',
-    render: () => {
-      const st = App.state('forgot', { step: 1 });
-      const steps = ['Nhập email', 'Kiểm tra hộp thư', 'Đặt mật khẩu mới'];
-      let form;
-      if (st.step === 1) form = `<div class="field"><label for="fg-mail" style="font-size:18px">Email</label><div class="iwrap">${ic('mail')}<input id="fg-mail" type="email" class="input" placeholder="Nhập email của bạn" value="${esc(st.mail || '')}"></div></div><p class="err" id="fg-err" hidden></p><button class="btn btn-red btn-block">Gửi liên kết khôi phục ${ic('arrow-right')}</button>`;
-      else if (st.step === 2) form = `<div class="card" style="box-shadow:none;background:var(--blue-50);padding:16px 18px;text-align:left"><b style="color:var(--navy)">Mã xác nhận dùng thử cho ${esc(st.mail)}</b><p class="small muted" style="margin-top:6px">Nhập mã hiển thị ở đây để thử quy trình khôi phục. Mã của bạn là <b style="color:var(--red);font-size:16px">${st.code}</b>.</p></div><div class="field"><label for="fg-code" style="font-size:18px">Mã xác nhận</label><div class="iwrap">${ic('key-round')}<input id="fg-code" class="input" placeholder="Nhập mã gồm 6 chữ số" inputmode="numeric"></div></div><p class="err" id="fg-err" hidden></p><button class="btn btn-red btn-block">Xác nhận mã ${ic('arrow-right')}</button>`;
-      else form = `<div class="field"><label for="fg-pw" style="font-size:18px">Mật khẩu mới</label><div class="iwrap">${ic('lock-keyhole')}<input id="fg-pw" type="password" class="input" placeholder="Tối thiểu 8 ký tự"><button type="button" class="eye">${ic('eye')}</button></div></div><div class="field"><label for="fg-pw2" style="font-size:18px">Nhập lại mật khẩu</label><div class="iwrap">${ic('lock-keyhole')}<input id="fg-pw2" type="password" class="input" placeholder="Nhập lại mật khẩu mới"></div></div><p class="err" id="fg-err" hidden></p><button class="btn btn-red btn-block">Đặt mật khẩu mới ${ic('arrow-right')}</button>`;
-      return `<div class="auth-forgot"><div class="art"></div>${App.brand(false)}<a href="#" class="back-link" data-go="trang-chu" style="top:36px;right:56px">${ic('arrow-left')}Về trang giới thiệu</a>
-        <div class="forgot-card"><img src="${K.A('ic_shieldmail')}" class="blend" alt=""><h2>Quên mật khẩu?</h2><p class="sub">${st.step === 1 ? 'Nhập email đã đăng ký để nhận liên kết đặt lại mật khẩu.' : st.step === 2 ? 'Nhập mã xác nhận đã gửi tới hộp thư của bạn.' : 'Tạo mật khẩu mới cho tài khoản của bạn.'}</p>
-          <form id="fg-form" novalidate>${form}<button type="button" class="btn btn-soft btn-block" data-go="dang-nhap" style="height:58px;font-weight:600;color:var(--blue-700)">Quay lại đăng nhập</button></form>
-          <div class="fsteps">${steps.map((s, i) => `<div class="${i + 1 === st.step ? 'on' : ''}"><span class="stepnum ${i + 1 === st.step ? 'on' : i + 1 < st.step ? 'done' : ''}" style="width:42px;height:42px">${i + 1 < st.step ? ic('check') : i + 1}</span>${s}</div>`).join('')}</div>
-        </div></div>`;
-    },
-    mount: (root) => {
-      const st = App.st.forgot;
-      root.querySelector('#fg-form').onsubmit = (e) => {
-        e.preventDefault();
-        const err = root.querySelector('#fg-err'); const fail = (m) => { err.textContent = m; err.hidden = false; };
-        if (st.step === 1) {
-          const m = root.querySelector('#fg-mail').value.trim();
-          if (!/^\S+@\S+\.\S+$/.test(m)) return fail('Vui lòng nhập email hợp lệ.');
-          const s = K.db.students.find((x) => x.email.toLowerCase() === m.toLowerCase());
-          if (!s) return fail('Email này chưa được đăng ký trên hệ thống.');
-          st.mail = m; st.sid = s.id; st.code = String(Math.floor(100000 + Math.random() * 900000)); st.step = 2; App.refresh();
-        } else if (st.step === 2) {
-          if (root.querySelector('#fg-code').value.trim() !== st.code) return fail('Mã xác nhận không đúng.');
-          st.step = 3; App.refresh();
-        } else {
-          const p1 = root.querySelector('#fg-pw').value, p2 = root.querySelector('#fg-pw2').value;
-          if (p1.length < 8) return fail('Mật khẩu cần tối thiểu 8 ký tự.');
-          if (p1 !== p2) return fail('Mật khẩu nhập lại không khớp.');
-          K.student(st.sid).password = p1; K.save(); App.st.forgot = null;
-          App.toast('Đặt lại mật khẩu thành công. Hãy đăng nhập.');
-          App.go('dang-nhap');
-        }
-      };
-    },
-  };
+  // ============ 5–6. Kích hoạt tài khoản, quên mật khẩu ============
+  // Định nghĩa trong v15-xacminh.js: sinh viên không tự khai danh tính, chỉ kích hoạt tài khoản có sẵn trong danh sách của trường
+  // bằng mã gửi tới email trường hoặc số điện thoại trong hồ sơ.
 
   // ============ Sơ đồ 35 màn hình ============
   const SCREENS = [
@@ -331,17 +253,16 @@
     title: 'Danh sách màn hình',
     render: () => {
       const grp = (t, a, b) => `<h2 style="font-size:24px;margin:26px 0 14px">${t}</h2><div class="grid g3">${SCREENS.filter((s) => s[0] >= a && s[0] <= b).map((s) => `<button class="card" data-scr="${s[0]}" style="text-align:left;padding:16px 18px;display:flex;gap:14px;align-items:center;cursor:pointer;border:1px solid #e6eef8"><span class="stepnum ${s[3] === 'admin' ? 'done' : s[3] ? 'on' : ''}">${s[0]}</span><span style="min-width:0"><b style="color:var(--navy);display:block">${s[1]}</b><small class="muted">#${s[2]}</small></span>${ic('arrow-right')}</button>`).join('')}</div>`;
-      return `${App.pubHeader('so-do')}<div style="padding:30px max(16px,4vw) 50px"><h1 style="font-size:40px;font-weight:800">Danh sách 35 màn hình</h1><p class="muted" style="margin-top:8px;max-width:760px;line-height:1.6">Bấm vào một màn hình để mở. Màn hình sinh viên tự đăng nhập bằng tài khoản <b>SV260001</b>, màn hình quản lý tự đăng nhập bằng tài khoản <b>admin</b>. Ảnh 33, 34, 35 là bản cập nhật của ảnh 2, 8, 7 nên dùng chung màn hình đã chỉnh.</p>
+      return `${App.pubHeader('so-do')}<div style="padding:30px max(16px,4vw) 50px"><h1 style="font-size:40px;font-weight:800">Danh sách 35 màn hình</h1><p class="muted" style="margin-top:8px;max-width:760px;line-height:1.6">Bấm vào một màn hình để mở. Màn hình sinh viên và quản lý cần đăng nhập trước (tài khoản dùng thử: <b>SV260001</b> / <b>12345678</b>, <b>admin</b> / <b>admin123</b>). Ảnh 33, 34, 35 là bản cập nhật của ảnh 2, 8, 7 nên dùng chung màn hình đã chỉnh.</p>
         ${grp('Trang công khai', 1, 6)}${grp('Cổng sinh viên', 7, 20)}${grp('Ban quản lý', 21, 32)}${grp('Bản cập nhật', 33, 35)}</div>${App.pubFooter()}`;
     },
     mount: (root) => {
       App.bindPubNav(root);
       root.querySelectorAll('[data-scr]').forEach((b) => b.onclick = () => {
         const s = SCREENS.find((x) => x[0] === +b.dataset.scr);
-        if (s[3] === 'student') K.db.session = { role: 'student', id: 'SV260001' };
-        if (s[3] === 'admin') K.db.session = { role: 'admin' };
+        // không tự đăng nhập: màn hình cần quyền sẽ chuyển sang trang đăng nhập rồi quay lại
         if (s[0] === 4) App.st['detail-B204'] = null;
-        K.save(); App.go(s[2]);
+        App.go(s[2]);
       });
     },
   };
