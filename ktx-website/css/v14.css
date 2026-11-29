@@ -12,8 +12,7 @@
 .nf-logo img.logo-nau { width: 92px; }
 .nf404-art img { aspect-ratio: 1; object-fit: contain; padding: 26px; }
 .v11-print header img.logo-nau { width: 92px; }
-html[data-theme="dark"] .brand img.blend.logo-nau,
-html[data-ultra="on"] .brand img.logo-nau { content: url(../assets/brand/nau-mark-light.png); background: none; padding: 0; }
+html[data-theme="dark"] .brand img.blend.logo-nau { content: url(../assets/brand/nau-mark-light.png); background: none; padding: 0; }
 html[data-theme="dark"] .nf-logo { background: #fff; }
 @media (max-width: 760px) {
   .brand img.logo-nau { width: 74px; }
