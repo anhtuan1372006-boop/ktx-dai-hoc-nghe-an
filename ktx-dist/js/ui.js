@@ -136,7 +136,7 @@
     if (changed) { root.classList.remove('enter'); void root.offsetWidth; root.classList.add('enter'); }
     App.cleanup && App.cleanup(); App.cleanup = null;
     root.innerHTML = page.render(param);
-    document.title = (page.title ? page.title + ' \u00b7 ' : '') + 'K\u00fd t\u00fac x\u00e1 \u0110H Ngh\u1ec7 An';
+    document.title = key === 'trang-chu' ? page.title : (page.title ? page.title + ' \u00b7 ' : '') + 'K\u00fd t\u00fac x\u00e1 \u0110H Ngh\u1ec7 An';
     App.icons(root);
     App.bindCommon(root);
     if (page.mount) page.mount(root, param);

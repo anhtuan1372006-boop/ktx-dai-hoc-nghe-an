@@ -89,6 +89,8 @@ rồi vào `http://localhost:8765`.
 
 Sau khi sửa mã nguồn, đóng gói lại:
 
+Lệnh đóng gói cần Python 3 và Node.js. Trang chủ được tạo sẵn từ cùng mẫu giao diện dùng trong trình duyệt để công cụ tìm kiếm đọc được nội dung ngay khi tải HTML, kể cả trước khi chạy JavaScript.
+
 ```bash
 python tools/build.py ktx-website
 ```
