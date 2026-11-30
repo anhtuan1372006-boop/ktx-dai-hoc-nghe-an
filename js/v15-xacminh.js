@@ -6,6 +6,8 @@
    - Ch\u1ed1t ch\u1eb7n: kh\u00f4ng duy\u1ec7t h\u1ed3 s\u01a1 / ph\u00e2n gi\u01b0\u1eddng khi ch\u01b0a \u0111\u1ee7 c\u0103n c\u1ee9; kh\u00f4ng l\u1eadp bi\u00ean b\u1ea3n b\u00e0n giao (k\u00edch ho\u1ea1t
      quy\u1ec1n c\u01b0 tr\u00fa) khi ch\u01b0a \u0111\u1ed1i chi\u1ebfu CCCD v\u1edbi ng\u01b0\u1eddi th\u1eadt. */
 (function () {
+  // The SQL API owns authentication and verification. Keep the local prototype isolated.
+  if (window.KTX_BACKEND_URL) return;
   const K = window.KTX, { esc, ic, sel, av } = App;
   const P = App.pages, V4 = App.v4;
   const b2 = K.pad2;
