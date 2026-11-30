@@ -292,8 +292,8 @@
     return seed();
   }
 
-  const db = load();
-  function save() { try { localStorage.setItem(KEY, JSON.stringify(db)); } catch (e) { /* ignore */ } }
+  const db = window.KTX_BACKEND_URL ? seed() : load();
+  function save() { if (window.KTX_BACKEND_URL) return; try { localStorage.setItem(KEY, JSON.stringify(db)); } catch (e) { /* ignore */ } }
   function reset() { const s = seed(); Object.keys(db).forEach((k) => delete db[k]); Object.assign(db, s); save(); }
 
   // ---- helpers ----
@@ -301,8 +301,8 @@
   const student = (id) => db.students.find((s) => s.id === id);
   const room = (c) => db.rooms.find((r) => r.code === c);
   const occupants = (c) => db.students.filter((s) => s.room === c && s.status === 'dang-o').sort((a, b) => a.bed - b.bed);
-  const occCount = (c) => { const r = room(c); return r ? Math.min(r.beds, r.extra + occupants(c).length) : 0; };
-  const bedHeld = (code, bed, exceptId) => (db.transfers || []).some((t) =>
+  const occCount = (c) => { const r = room(c); return r ? Math.min(r.beds, Array.isArray(r._occupiedBeds) ? r._occupiedBeds.length : r.extra + occupants(c).length) : 0; };
+  const bedHeld = (code, bed, exceptId) => (room(code)?._heldBeds || []).some(t => t.id !== exceptId && Number(t.bed) === Number(bed)) || (db.transfers || []).some((t) =>
     t.status === 'cho-ban-giao' && t.id !== exceptId && t.to?.room === code && Number(t.to.bed) === Number(bed));
   const bedMap = (c, exceptId) => {
     const r = room(c);
@@ -312,6 +312,7 @@
     for (let b = 1; b <= r.beds; b++) {
       const s = occ.find((x) => x.bed === b);
       if (s) map.push({ bed: b, student: s });
+      else if (r._occupiedBeds?.includes(b)) map.push({ bed: b, anon: true });
       else if (extra > 0 && !used.has(b)) { map.push({ bed: b, anon: true }); extra--; }
       else if (bedHeld(c, b, exceptId)) map.push({ bed: b, held: true });
       else if (r.maint) map.push({ bed: b, maintenance: true });
