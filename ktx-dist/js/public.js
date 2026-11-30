@@ -197,7 +197,7 @@
             <div style="display:flex;justify-content:space-between;align-items:center;margin-top:18px"><label class="check"><input type="checkbox" id="lg-rem" checked>Ghi nh\u1edb \u0111\u0103ng nh\u1eadp</label><a href="#" data-go="quen-mat-khau" style="color:var(--blue-700);text-decoration:underline;font-weight:500">Qu\u00ean m\u1eadt kh\u1ea9u?</a></div>
             <button class="btn btn-red btn-block btn-lg" style="margin-top:28px;height:58px;font-size:20px">\u0110\u0103ng nh\u1eadp ${ic('arrow-right')}</button>
             <div class="or">ho\u1eb7c</div>
-            <p style="text-align:center;font-size:17px;color:var(--navy)">Ch\u01b0a c\u00f3 t\u00e0i kho\u1ea3n? <a href="#" data-go="dang-ky" style="color:var(--red);font-weight:700;margin-left:8px">\u0110\u0103ng k\u00fd ${ic('arrow-right')}</a></p>
+            <p style="text-align:center;font-size:17px;color:var(--navy)">Ch\u01b0a k\u00edch ho\u1ea1t t\u00e0i kho\u1ea3n? <a href="#" data-go="dang-ky" style="color:var(--red);font-weight:700;margin-left:8px">K\u00edch ho\u1ea1t ${ic('arrow-right')}</a></p>
             <button type="button" class="help-box" id="lg-help">${ic('circle-help')}<span><b>C\u1ea7n h\u1ed7 tr\u1ee3 \u0111\u0103ng nh\u1eadp?</b><small>Li\u00ean h\u1ec7 Ban qu\u1ea3n l\u00fd k\u00fd t\u00fac x\u00e1 \u0111\u1ec3 \u0111\u01b0\u1ee3c h\u1ed7 tr\u1ee3.</small></span>${ic('arrow-right')}</button>
           </form></div></div>`;
     },
@@ -207,22 +207,26 @@
       root.querySelector('#lg-help').onclick = () => K.connected ? App.toast('Li\u00ean h\u1ec7 Ban qu\u1ea3n l\u00fd \u0111\u1ec3 \u0111\u01b0\u1ee3c c\u1ea5p t\u00e0i kho\u1ea3n. T\u00e0i kho\u1ea3n d\u00f9ng th\u1eed kh\u00f4ng truy c\u1eadp \u0111\u01b0\u1ee3c d\u1eef li\u1ec7u SQL.') : App.modal({ title: 'H\u1ed7 tr\u1ee3 \u0111\u0103ng nh\u1eadp', body: `<p style="line-height:1.6">Li\u00ean h\u1ec7 Ban qu\u1ea3n l\u00fd k\u00fd t\u00fac x\u00e1 qua hotline <b>${K.db.general.hotline}</b> ho\u1eb7c email <b>${K.db.general.email}</b>.</p>
         <div class="card" style="box-shadow:none;background:var(--blue-50);padding:16px 18px;margin-top:16px"><b style="color:var(--navy)">T\u00e0i kho\u1ea3n d\u00f9ng th\u1eed</b>
         <div class="info-list" style="margin-top:8px"><div>${ic('graduation-cap')}<span>Sinh vi\u00ean: <b>SV260001</b> / <b>12345678</b></span><button class="btn btn-sm btn-red" data-fill="student">D\u00f9ng</button></div>
-        <div>${ic('shield-check')}<span>Ban qu\u1ea3n l\u00fd: <b>admin</b> / <b>admin123</b></span><button class="btn btn-sm btn-red" data-fill="admin">D\u00f9ng</button></div></div></div>`,
-        onMount: (el, close) => el.querySelectorAll('[data-fill]').forEach((b) => b.onclick = () => { close(); doLogin(b.dataset.fill, b.dataset.fill === 'admin' ? 'admin' : 'SV260001', b.dataset.fill === 'admin' ? 'admin123' : '12345678'); }) });
+        <div>${ic('shield-check')}<span>Ban qu\u1ea3n l\u00fd: <b>admin</b> / <b>admin123</b></span><button class="btn btn-sm btn-red" data-fill="admin">D\u00f9ng</button></div></div>
+        <p class="small muted" style="margin-top:10px;line-height:1.6">Mu\u1ed1n th\u1eed lu\u1ed3ng k\u00edch ho\u1ea1t t\u00e0i kho\u1ea3n m\u1edbi: v\u00e0o <a href="#" data-go="dang-ky">K\u00edch ho\u1ea1t t\u00e0i kho\u1ea3n</a> v\u1edbi m\u00e3 <b>SV260401</b>, r\u1ed3i xem m\u00e3 trong <a href="#" data-go="hop-thu-demo">H\u1ed9p th\u01b0 m\u00f4 ph\u1ecfng</a>.</p></div>`,
+        onMount: (el, close) => {
+          el.querySelectorAll('[data-fill]').forEach((b) => b.onclick = () => { close(); doLogin(b.dataset.fill, b.dataset.fill === 'admin' ? 'admin' : 'SV260001', b.dataset.fill === 'admin' ? 'admin123' : '12345678'); });
+          el.querySelectorAll('[data-go]').forEach((a) => a.onclick = (e) => { e.preventDefault(); close(); App.go(a.dataset.go); });
+        } });
+      // m\u1eadt kh\u1ea9u \u0111\u01b0\u1ee3c ki\u1ec3m tra b\u1eb1ng gi\u00e1 tr\u1ecb b\u0103m PBKDF2; sai nhi\u1ec1u l\u1ea7n s\u1ebd b\u1ecb t\u1ea1m kh\u00f3a (v15-xacminh-core.js)
+      let pending = false;
       async function doLogin(role, id, pw) {
         const err = root.querySelector('#lg-err');
         const fail = (m) => { if (err) { err.textContent = m; err.hidden = false; } };
-        if (!id || !pw) return fail('Vui l\u00f2ng nh\u1eadp \u0111\u1ea7y \u0111\u1ee7 t\u00e0i kho\u1ea3n v\u00e0 m\u1eadt kh\u1ea9u.');
-        if (K.connected) {
-          try { await K.login(role, id, pw); } catch (e) { return fail(e.message); }
-        } else if (role === 'admin') {
-          if (!((id === 'admin' || id === 'quanly@dhna.edu.vn') && pw === (K.db.adminPw || 'admin123'))) return fail('T\u00ean \u0111\u0103ng nh\u1eadp ho\u1eb7c m\u1eadt kh\u1ea9u kh\u00f4ng \u0111\u00fang.');
-          K.db.session = { role: 'admin', temp: !root.querySelector('#lg-rem').checked };
-        } else {
-          const s = K.db.students.find((x) => x.id.toLowerCase() === id.toLowerCase() || x.email.toLowerCase() === id.toLowerCase());
-          if (!s || s.password !== pw) return fail('M\u00e3 sinh vi\u00ean/email ho\u1eb7c m\u1eadt kh\u1ea9u kh\u00f4ng \u0111\u00fang.');
-          K.db.session = { role: 'student', id: s.id, temp: !root.querySelector('#lg-rem').checked };
-        }
+        if (pending) return;
+        if (err) err.hidden = true;
+        const btn = root.querySelector('#lg-form button.btn-red');
+        pending = true; if (btn) btn.disabled = true;
+        let r;
+        try { if(K.connected) { await K.login(role,id,pw);r={ok:true,session:K.db.session}; } else r = await App.XM.login(role, id, pw); } catch (e) { r = { ok: false, message: 'Kh\u00f4ng \u0111\u0103ng nh\u1eadp \u0111\u01b0\u1ee3c: ' + e.message }; } finally { pending = false; if (btn) btn.disabled = false; }
+        if (!r.ok) { if (App.key === 'dang-nhap') fail(r.message); return; }
+        const rem = root.querySelector('#lg-rem');
+        K.db.session = Object.assign({}, r.session, { temp: rem ? !rem.checked : true });
         try { sessionStorage.setItem('ktx-alive', '1'); } catch (e) { /* ignore */ }
         K.save(); App.st.login = null;
         const next = App.pendingRoute; App.pendingRoute = null;
@@ -234,99 +238,9 @@
     },
   };
 
-  // ============ 5. \u0110\u0103ng k\u00fd t\u00e0i kho\u1ea3n ============
-  P['dang-ky'] = {
-    title: '\u0110\u0103ng k\u00fd t\u00e0i kho\u1ea3n',
-    render: () => `<div class="auth auth-reg"><div class="left">${App.brand(false)}
-      <form class="reg-card" id="rg-form" novalidate>
-        <div class="reg-steps"><span class="stepnum on" style="width:40px;height:40px">1</span><b style="color:var(--red);font-weight:600">T\u00e0i kho\u1ea3n</b><span class="ln"></span><span class="stepnum" style="background:#fff">2</span><span style="color:var(--text)">Th\u00f4ng tin l\u01b0u tr\u00fa</span></div>
-        <h2>T\u1ea1o t\u00e0i kho\u1ea3n sinh vi\u00ean${spark}</h2><p class="sub">Th\u00f4ng tin c\u1ee7a b\u1ea1n \u0111\u1ec3 b\u1eaft \u0111\u1ea7u \u0111\u0103ng k\u00fd l\u01b0u tr\u00fa.</p>
-        <div class="reg-form">
-          <div class="field"><label for="rg-name">H\u1ecd v\u00e0 t\u00ean</label><div class="iwrap">${ic('user-round')}<input id="rg-name" class="input" placeholder="Nh\u1eadp h\u1ecd v\u00e0 t\u00ean c\u1ee7a b\u1ea1n" autocomplete="name"></div></div>
-          <div class="field"><label for="rg-id">M\u00e3 sinh vi\u00ean</label><div class="iwrap">${ic('graduation-cap')}<input id="rg-id" class="input" placeholder="Nh\u1eadp m\u00e3 sinh vi\u00ean"></div></div>
-          <div class="field"><label for="rg-mail">Email</label><div class="iwrap">${ic('mail')}<input id="rg-mail" type="email" class="input" placeholder="Nh\u1eadp email c\u1ee7a b\u1ea1n" autocomplete="email"></div></div>
-          <div class="field"><label for="rg-phone">S\u1ed1 \u0111i\u1ec7n tho\u1ea1i</label><div class="iwrap">${ic('phone')}<input id="rg-phone" class="input" placeholder="Nh\u1eadp s\u1ed1 \u0111i\u1ec7n tho\u1ea1i" inputmode="tel"></div></div>
-          <div class="field"><label for="rg-pw">M\u1eadt kh\u1ea9u</label><div class="iwrap">${ic('lock-keyhole')}<input id="rg-pw" type="password" class="input" placeholder="Nh\u1eadp m\u1eadt kh\u1ea9u" autocomplete="new-password"><button type="button" class="eye" aria-label="Hi\u1ec7n m\u1eadt kh\u1ea9u">${ic('eye')}</button></div><small class="muted" style="font-size:14.5px">${K.connected ? 'T\u1ed1i thi\u1ec3u 12 k\u00fd t\u1ef1 tr\u00ean h\u1ec7 th\u1ed1ng d\u1eef li\u1ec7u chung' : 'T\u1ed1i thi\u1ec3u 8 k\u00fd t\u1ef1'}</small></div>
-          <div class="field"><label for="rg-pw2">X\u00e1c nh\u1eadn m\u1eadt kh\u1ea9u</label><div class="iwrap">${ic('lock-keyhole')}<input id="rg-pw2" type="password" class="input" placeholder="Nh\u1eadp l\u1ea1i m\u1eadt kh\u1ea9u" autocomplete="new-password"><button type="button" class="eye" aria-label="Hi\u1ec7n m\u1eadt kh\u1ea9u">${ic('eye')}</button></div></div>
-        </div>
-        <label class="check" style="margin-top:22px;font-size:16.5px"><input type="checkbox" id="rg-agree" style="width:26px;height:26px;border-radius:7px;border-color:#1c3a8e">T\u00f4i \u0111\u1ed3ng \u00fd v\u1edbi <a href="#" id="rg-terms" style="text-decoration:underline">\u0111i\u1ec1u kho\u1ea3n s\u1eed d\u1ee5ng</a></label>
-        <p class="err" id="rg-err" style="margin-top:10px" hidden></p>
-        <button class="btn btn-red btn-block btn-lg" style="margin-top:22px;height:54px;font-size:20px">T\u1ea1o t\u00e0i kho\u1ea3n ${ic('arrow-right')}</button>
-        <div class="or" style="margin:24px 0 0;font-size:15px;color:var(--ink)"><span>\u0110\u00e3 c\u00f3 t\u00e0i kho\u1ea3n? <a href="#" data-go="dang-nhap" style="text-decoration:underline">\u0110\u0103ng nh\u1eadp</a></span></div>
-      </form></div>
-      <div class="right"><a href="#" class="back-link" data-go="trang-chu">V\u1ec1 trang gi\u1edbi thi\u1ec7u ${ic('arrow-right')}</a></div></div>`,
-    mount: (root) => {
-      root.querySelector('#rg-terms').onclick = (e) => { e.preventDefault(); App.modal({ title: '\u0110i\u1ec1u kho\u1ea3n s\u1eed d\u1ee5ng', body: `<ol style="line-height:1.8;padding-left:20px;margin:0">${['Th\u00f4ng tin \u0111\u0103ng k\u00fd ph\u1ea3i ch\u00ednh x\u00e1c, tr\u00f9ng kh\u1edbp v\u1edbi h\u1ed3 s\u01a1 sinh vi\u00ean c\u1ee7a nh\u00e0 tr\u01b0\u1eddng.', 'M\u1ed7i sinh vi\u00ean ch\u1ec9 \u0111\u01b0\u1ee3c t\u1ea1o m\u1ed9t t\u00e0i kho\u1ea3n tr\u00ean c\u1ed5ng k\u00fd t\u00fac x\u00e1.', 'B\u1ea1n ch\u1ecbu tr\u00e1ch nhi\u1ec7m b\u1ea3o m\u1eadt m\u1eadt kh\u1ea9u v\u00e0 m\u1ecdi thao t\u00e1c tr\u00ean t\u00e0i kho\u1ea3n c\u1ee7a m\u00ecnh.', ...App.RULES.slice(0, 3)].map((x) => `<li>${x}</li>`).join('')}</ol>`, foot: `<button class="btn btn-red" data-ok>T\u00f4i \u0111\u1ed3ng \u00fd</button>`, onMount: (el, close) => el.querySelector('[data-ok]').onclick = () => { root.querySelector('#rg-agree').checked = true; close(); } }); };
-      root.querySelector('#rg-form').onsubmit = async (e) => {
-        e.preventDefault();
-        const v = (id) => root.querySelector(id).value.trim();
-        const err = root.querySelector('#rg-err');
-        const fail = (m) => { err.textContent = m; err.hidden = false; };
-        const name = v('#rg-name'), id = v('#rg-id').toUpperCase(), mail = v('#rg-mail'), phone = v('#rg-phone'), pw = root.querySelector('#rg-pw').value, pw2 = root.querySelector('#rg-pw2').value;
-        if (!name || !id || !mail || !phone || !pw) return fail('Vui l\u00f2ng \u0111i\u1ec1n \u0111\u1ea7y \u0111\u1ee7 c\u00e1c tr\u01b0\u1eddng th\u00f4ng tin.');
-        if (!/^SV\d{6}$/.test(id)) return fail('M\u00e3 sinh vi\u00ean g\u1ed3m \u201cSV\u201d v\u00e0 6 ch\u1eef s\u1ed1, v\u00ed d\u1ee5 SV260099.');
-        if (!/^\S+@\S+\.\S+$/.test(mail)) return fail('Email ch\u01b0a \u0111\u00fang \u0111\u1ecbnh d\u1ea1ng.');
-        if (!/^0\d{9}$/.test(phone.replace(/\s/g, ''))) return fail('S\u1ed1 \u0111i\u1ec7n tho\u1ea1i g\u1ed3m 10 ch\u1eef s\u1ed1, b\u1eaft \u0111\u1ea7u b\u1eb1ng 0.');
-        if (pw.length < 8) return fail('M\u1eadt kh\u1ea9u c\u1ea7n t\u1ed1i thi\u1ec3u 8 k\u00fd t\u1ef1.');
-        if (pw !== pw2) return fail('M\u1eadt kh\u1ea9u x\u00e1c nh\u1eadn kh\u00f4ng kh\u1edbp.');
-        if (!root.querySelector('#rg-agree').checked) return fail('B\u1ea1n c\u1ea7n \u0111\u1ed3ng \u00fd v\u1edbi \u0111i\u1ec1u kho\u1ea3n s\u1eed d\u1ee5ng.');
-        if (K.db.students.some((s) => s.id === id || s.email.toLowerCase() === mail.toLowerCase())) return fail('M\u00e3 sinh vi\u00ean ho\u1eb7c email \u0111\u00e3 \u0111\u01b0\u1ee3c \u0111\u0103ng k\u00fd. H\u00e3y \u0111\u0103ng nh\u1eadp.');
-        if (K.connected) {
-          try { await K.register({id, name, email: mail, phone: phone.replace(/\s/g, ''), password: pw}); }
-          catch (e) { return fail(e.message); }
-          App.toast('\u0110\u00e3 t\u1ea1o t\u00e0i kho\u1ea3n. Th\u00f4ng tin sinh vi\u00ean \u0111ang ch\u1edd x\u00e1c minh.');
-          App.go('sv-dang-ky-luu-tru'); return;
-        }
-        K.db.students.push({ id, name, email: mail, phone: phone.replace(/\s/g, ''), password: pw, faculty: '', cls: '', course: '2026 \u2013 2030', room: null, bed: null, status: 'moi', avatar: 'av_hoanganh', emergency: { name: '', relation: '', phone: '' } });
-        K.db.session = { role: 'student', id };
-        K.save();
-        App.toast('T\u1ea1o t\u00e0i kho\u1ea3n th\u00e0nh c\u00f4ng. Ti\u1ebfp t\u1ee5c b\u01b0\u1edbc th\u00f4ng tin l\u01b0u tr\u00fa.');
-        App.go('sv-dang-ky-luu-tru');
-      };
-    },
-  };
-
-  // ============ 6. Qu\u00ean m\u1eadt kh\u1ea9u ============
-  P['quen-mat-khau'] = {
-    title: 'Kh\u00f4i ph\u1ee5c m\u1eadt kh\u1ea9u',
-    render: () => {
-      const st = App.state('forgot', { step: 1 });
-      const steps = ['Nh\u1eadp email', 'Ki\u1ec3m tra h\u1ed9p th\u01b0', '\u0110\u1eb7t m\u1eadt kh\u1ea9u m\u1edbi'];
-      let form;
-      if (st.step === 1) form = `<div class="field"><label for="fg-mail" style="font-size:18px">Email</label><div class="iwrap">${ic('mail')}<input id="fg-mail" type="email" class="input" placeholder="Nh\u1eadp email c\u1ee7a b\u1ea1n" value="${esc(st.mail || '')}"></div></div><p class="err" id="fg-err" hidden></p><button class="btn btn-red btn-block">G\u1eedi li\u00ean k\u1ebft kh\u00f4i ph\u1ee5c ${ic('arrow-right')}</button>`;
-      else if (st.step === 2) form = `<div class="card" style="box-shadow:none;background:var(--blue-50);padding:16px 18px;text-align:left"><b style="color:var(--navy)">M\u00e3 x\u00e1c nh\u1eadn d\u00f9ng th\u1eed cho ${esc(st.mail)}</b><p class="small muted" style="margin-top:6px">Nh\u1eadp m\u00e3 hi\u1ec3n th\u1ecb \u1edf \u0111\u00e2y \u0111\u1ec3 th\u1eed quy tr\u00ecnh kh\u00f4i ph\u1ee5c. M\u00e3 c\u1ee7a b\u1ea1n l\u00e0 <b style="color:var(--red);font-size:16px">${st.code}</b>.</p></div><div class="field"><label for="fg-code" style="font-size:18px">M\u00e3 x\u00e1c nh\u1eadn</label><div class="iwrap">${ic('key-round')}<input id="fg-code" class="input" placeholder="Nh\u1eadp m\u00e3 g\u1ed3m 6 ch\u1eef s\u1ed1" inputmode="numeric"></div></div><p class="err" id="fg-err" hidden></p><button class="btn btn-red btn-block">X\u00e1c nh\u1eadn m\u00e3 ${ic('arrow-right')}</button>`;
-      else form = `<div class="field"><label for="fg-pw" style="font-size:18px">M\u1eadt kh\u1ea9u m\u1edbi</label><div class="iwrap">${ic('lock-keyhole')}<input id="fg-pw" type="password" class="input" placeholder="T\u1ed1i thi\u1ec3u 8 k\u00fd t\u1ef1"><button type="button" class="eye">${ic('eye')}</button></div></div><div class="field"><label for="fg-pw2" style="font-size:18px">Nh\u1eadp l\u1ea1i m\u1eadt kh\u1ea9u</label><div class="iwrap">${ic('lock-keyhole')}<input id="fg-pw2" type="password" class="input" placeholder="Nh\u1eadp l\u1ea1i m\u1eadt kh\u1ea9u m\u1edbi"></div></div><p class="err" id="fg-err" hidden></p><button class="btn btn-red btn-block">\u0110\u1eb7t m\u1eadt kh\u1ea9u m\u1edbi ${ic('arrow-right')}</button>`;
-      return `<div class="auth-forgot"><div class="art"></div>${App.brand(false)}<a href="#" class="back-link" data-go="trang-chu" style="top:36px;right:56px">${ic('arrow-left')}V\u1ec1 trang gi\u1edbi thi\u1ec7u</a>
-        <div class="forgot-card"><img src="${K.A('ic_shieldmail')}" class="blend" alt=""><h2>Qu\u00ean m\u1eadt kh\u1ea9u?</h2><p class="sub">${st.step === 1 ? 'Nh\u1eadp email \u0111\u00e3 \u0111\u0103ng k\u00fd \u0111\u1ec3 nh\u1eadn li\u00ean k\u1ebft \u0111\u1eb7t l\u1ea1i m\u1eadt kh\u1ea9u.' : st.step === 2 ? 'Nh\u1eadp m\u00e3 x\u00e1c nh\u1eadn \u0111\u00e3 g\u1eedi t\u1edbi h\u1ed9p th\u01b0 c\u1ee7a b\u1ea1n.' : 'T\u1ea1o m\u1eadt kh\u1ea9u m\u1edbi cho t\u00e0i kho\u1ea3n c\u1ee7a b\u1ea1n.'}</p>
-          <form id="fg-form" novalidate>${form}<button type="button" class="btn btn-soft btn-block" data-go="dang-nhap" style="height:58px;font-weight:600;color:var(--blue-700)">Quay l\u1ea1i \u0111\u0103ng nh\u1eadp</button></form>
-          <div class="fsteps">${steps.map((s, i) => `<div class="${i + 1 === st.step ? 'on' : ''}"><span class="stepnum ${i + 1 === st.step ? 'on' : i + 1 < st.step ? 'done' : ''}" style="width:42px;height:42px">${i + 1 < st.step ? ic('check') : i + 1}</span>${s}</div>`).join('')}</div>
-        </div></div>`;
-    },
-    mount: (root) => {
-      const st = App.st.forgot;
-      root.querySelector('#fg-form').onsubmit = (e) => {
-        e.preventDefault();
-        const err = root.querySelector('#fg-err'); const fail = (m) => { err.textContent = m; err.hidden = false; };
-        if (st.step === 1) {
-          const m = root.querySelector('#fg-mail').value.trim();
-          if (!/^\S+@\S+\.\S+$/.test(m)) return fail('Vui l\u00f2ng nh\u1eadp email h\u1ee3p l\u1ec7.');
-          const s = K.db.students.find((x) => x.email.toLowerCase() === m.toLowerCase());
-          if (!s) return fail('Email n\u00e0y ch\u01b0a \u0111\u01b0\u1ee3c \u0111\u0103ng k\u00fd tr\u00ean h\u1ec7 th\u1ed1ng.');
-          st.mail = m; st.sid = s.id; st.code = String(Math.floor(100000 + Math.random() * 900000)); st.step = 2; App.refresh();
-        } else if (st.step === 2) {
-          if (root.querySelector('#fg-code').value.trim() !== st.code) return fail('M\u00e3 x\u00e1c nh\u1eadn kh\u00f4ng \u0111\u00fang.');
-          st.step = 3; App.refresh();
-        } else {
-          const p1 = root.querySelector('#fg-pw').value, p2 = root.querySelector('#fg-pw2').value;
-          if (p1.length < 8) return fail('M\u1eadt kh\u1ea9u c\u1ea7n t\u1ed1i thi\u1ec3u 8 k\u00fd t\u1ef1.');
-          if (p1 !== p2) return fail('M\u1eadt kh\u1ea9u nh\u1eadp l\u1ea1i kh\u00f4ng kh\u1edbp.');
-          K.student(st.sid).password = p1; K.save(); App.st.forgot = null;
-          App.toast('\u0110\u1eb7t l\u1ea1i m\u1eadt kh\u1ea9u th\u00e0nh c\u00f4ng. H\u00e3y \u0111\u0103ng nh\u1eadp.');
-          App.go('dang-nhap');
-        }
-      };
-    },
-  };
+  // ============ 5\u20136. K\u00edch ho\u1ea1t t\u00e0i kho\u1ea3n, qu\u00ean m\u1eadt kh\u1ea9u ============
+  // \u0110\u1ecbnh ngh\u0129a trong v15-xacminh.js: sinh vi\u00ean kh\u00f4ng t\u1ef1 khai danh t\u00ednh, ch\u1ec9 k\u00edch ho\u1ea1t t\u00e0i kho\u1ea3n c\u00f3 s\u1eb5n trong danh s\u00e1ch c\u1ee7a tr\u01b0\u1eddng
+  // b\u1eb1ng m\u00e3 g\u1eedi t\u1edbi email tr\u01b0\u1eddng ho\u1eb7c s\u1ed1 \u0111i\u1ec7n tho\u1ea1i trong h\u1ed3 s\u01a1.
 
   // ============ S\u01a1 \u0111\u1ed3 35 m\u00e0n h\u00ecnh ============
   const SCREENS = [
@@ -339,18 +253,16 @@
     title: 'Danh s\u00e1ch m\u00e0n h\u00ecnh',
     render: () => {
       const grp = (t, a, b) => `<h2 style="font-size:24px;margin:26px 0 14px">${t}</h2><div class="grid g3">${SCREENS.filter((s) => s[0] >= a && s[0] <= b).map((s) => `<button class="card" data-scr="${s[0]}" style="text-align:left;padding:16px 18px;display:flex;gap:14px;align-items:center;cursor:pointer;border:1px solid #e6eef8"><span class="stepnum ${s[3] === 'admin' ? 'done' : s[3] ? 'on' : ''}">${s[0]}</span><span style="min-width:0"><b style="color:var(--navy);display:block">${s[1]}</b><small class="muted">#${s[2]}</small></span>${ic('arrow-right')}</button>`).join('')}</div>`;
-      return `${App.pubHeader('so-do')}<div style="padding:30px max(16px,4vw) 50px"><h1 style="font-size:40px;font-weight:800">Danh s\u00e1ch 35 m\u00e0n h\u00ecnh</h1><p class="muted" style="margin-top:8px;max-width:760px;line-height:1.6">B\u1ea5m v\u00e0o m\u1ed9t m\u00e0n h\u00ecnh \u0111\u1ec3 m\u1edf. M\u00e0n h\u00ecnh sinh vi\u00ean t\u1ef1 \u0111\u0103ng nh\u1eadp b\u1eb1ng t\u00e0i kho\u1ea3n <b>SV260001</b>, m\u00e0n h\u00ecnh qu\u1ea3n l\u00fd t\u1ef1 \u0111\u0103ng nh\u1eadp b\u1eb1ng t\u00e0i kho\u1ea3n <b>admin</b>. \u1ea2nh 33, 34, 35 l\u00e0 b\u1ea3n c\u1eadp nh\u1eadt c\u1ee7a \u1ea3nh 2, 8, 7 n\u00ean d\u00f9ng chung m\u00e0n h\u00ecnh \u0111\u00e3 ch\u1ec9nh.</p>
+      return `${App.pubHeader('so-do')}<div style="padding:30px max(16px,4vw) 50px"><h1 style="font-size:40px;font-weight:800">Danh s\u00e1ch 35 m\u00e0n h\u00ecnh</h1><p class="muted" style="margin-top:8px;max-width:760px;line-height:1.6">B\u1ea5m v\u00e0o m\u1ed9t m\u00e0n h\u00ecnh \u0111\u1ec3 m\u1edf. M\u00e0n h\u00ecnh sinh vi\u00ean v\u00e0 qu\u1ea3n l\u00fd c\u1ea7n \u0111\u0103ng nh\u1eadp tr\u01b0\u1edbc (${K.connected ? 'd\u00f9ng t\u00e0i kho\u1ea3n \u0111\u00e3 \u0111\u01b0\u1ee3c Ban qu\u1ea3n l\u00fd c\u1ea5p v\u00e0 \u0111\u1ed1i chi\u1ebfu' : 't\u00e0i kho\u1ea3n d\u00f9ng th\u1eed: <b>SV260001</b> / <b>12345678</b>, <b>admin</b> / <b>admin123</b>'}). \u1ea2nh 33, 34, 35 l\u00e0 b\u1ea3n c\u1eadp nh\u1eadt c\u1ee7a \u1ea3nh 2, 8, 7 n\u00ean d\u00f9ng chung m\u00e0n h\u00ecnh \u0111\u00e3 ch\u1ec9nh.</p>
         ${grp('Trang c\u00f4ng khai', 1, 6)}${grp('C\u1ed5ng sinh vi\u00ean', 7, 20)}${grp('Ban qu\u1ea3n l\u00fd', 21, 32)}${grp('B\u1ea3n c\u1eadp nh\u1eadt', 33, 35)}</div>${App.pubFooter()}`;
     },
     mount: (root) => {
       App.bindPubNav(root);
       root.querySelectorAll('[data-scr]').forEach((b) => b.onclick = () => {
         const s = SCREENS.find((x) => x[0] === +b.dataset.scr);
-        if (K.connected) { App.go(s[2]); return; }
-        if (s[3] === 'student') K.db.session = { role: 'student', id: 'SV260001' };
-        if (s[3] === 'admin') K.db.session = { role: 'admin' };
+        // kh\u00f4ng t\u1ef1 \u0111\u0103ng nh\u1eadp: m\u00e0n h\u00ecnh c\u1ea7n quy\u1ec1n s\u1ebd chuy\u1ec3n sang trang \u0111\u0103ng nh\u1eadp r\u1ed3i quay l\u1ea1i
         if (s[0] === 4) App.st['detail-B204'] = null;
-        K.save(); App.go(s[2]);
+        App.go(s[2]);
       });
     },
   };

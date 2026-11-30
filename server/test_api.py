@@ -1,5 +1,6 @@
 """Integration checks against a separate SQL Server test database, never the KTX database."""
 import copy
+import csv
 import io
 import json
 from pathlib import Path
@@ -26,14 +27,33 @@ class SharedSqlTests(unittest.TestCase):
         self.assertEqual(r.status_code, 200)
         return r.get_json()
 
+    def school_record(self, sid=None, verify=True):
+        sid = sid or 'SV' + str(800000 + secrets.randbelow(199999))
+        content = io.StringIO()
+        writer = csv.writer(content)
+        writer.writerow(['MaSinhVien','HoTen','Email','DienThoai','Khoa','Lop'])
+        writer.writerow([sid,'SQL integration test',sid.lower()+'@example.invalid','0900000000','Test faculty','Test class'])
+        r = self.client.post('/api/admin/roster', headers=self.admin,
+            json={'csv':content.getvalue(),'source':'Official test school roster reference'})
+        self.assertEqual(r.status_code,200,r.get_json())
+        if verify:
+            checked = self.client.post('/api/admin/verify/'+sid,headers=self.admin,
+                json={'identityChecked':True,'schoolRecordChecked':True,'reference':'In-person test verification record'})
+            self.assertEqual(checked.status_code,200,checked.get_json())
+        return sid
+
     def register(self):
-        sid = 'SV' + str(800000 + secrets.randbelow(199999))
-        password = secrets.token_urlsafe(18)
-        r = self.client.post('/api/auth/register', json={'id': sid, 'name': 'SQL integration test',
-            'email': sid.lower() + '@example.invalid', 'phone': '0900000000', 'password': password},
-            headers={'CF-Connecting-IP': '198.51.100.' + str(secrets.randbelow(250)+1)})
-        self.assertEqual(r.status_code, 201, r.get_json())
-        return sid, {'Authorization': 'Bearer ' + r.get_json()['token']}
+        sid = self.school_record()
+        issued = self.client.post('/api/admin/accounts/'+sid,headers=self.admin,json={'identityChecked':True})
+        self.assertEqual(issued.status_code,200,issued.get_json())
+        temporary = issued.get_json()['temporaryPassword']
+        ip={'CF-Connecting-IP':'198.51.100.'+str(secrets.randbelow(250)+1)}
+        login = self.client.post('/api/auth/login',headers=ip,json={'role':'student','id':sid,'password':temporary})
+        self.assertEqual(login.status_code,200,login.get_json())
+        changed = self.client.post('/api/auth/password',headers=ip|{'Authorization':'Bearer '+login.get_json()['token']},
+            json={'old':temporary,'new':secrets.token_urlsafe(18)})
+        self.assertEqual(changed.status_code,200,changed.get_json())
+        return sid, {'Authorization': 'Bearer ' + changed.get_json()['token']}
 
     def test_anonymous_privacy_and_authorization(self):
         public = self.snapshot()['state']
@@ -113,13 +133,13 @@ class SharedSqlTests(unittest.TestCase):
         sid1, user1 = self.register()
         sid2, user2 = self.register()
         before1, before2 = self.snapshot(user1), self.snapshot(user2)
-        for before, headers, label in [(before1,user1,'Class One'),(before2,user2,'Class Two')]:
-            records = copy.deepcopy(before['state']['students']); records[0]['cls'] = label
+        for before, headers, label in [(before1,user1,'0900000001'),(before2,user2,'0900000002')]:
+            records = copy.deepcopy(before['state']['students']); records[0]['phone'] = label
             r = self.client.patch('/api/state', headers=headers, json={'revision':before['revision'],
                 'expected':{'students':before['state']['students']},'changes':{'students':records}})
             self.assertEqual(r.status_code,200,r.get_json())
-        self.assertEqual(self.snapshot(user1)['state']['students'][0]['cls'],'Class One')
-        self.assertEqual(self.snapshot(user2)['state']['students'][0]['cls'],'Class Two')
+        self.assertEqual(self.snapshot(user1)['state']['students'][0]['phone'],'0900000001')
+        self.assertEqual(self.snapshot(user2)['state']['students'][0]['phone'],'0900000002')
 
     def test_actual_document_bytes_and_owner_permissions(self):
         sid1, user1 = self.register(); sid2, user2 = self.register()
@@ -139,7 +159,19 @@ class SharedSqlTests(unittest.TestCase):
             json={'revision':current['revision'],'changes':{'applications':[app]}})
         self.assertEqual(denied.status_code,403)
 
+    def test_changed_school_identity_disables_account_and_revokes_access(self):
+        sid,headers=self.register()
+        content='MaSinhVien,HoTen,Email,DienThoai,Khoa,Lop\n'+sid+',Changed school name,'+sid.lower()+'@example.invalid,0900000000,Test faculty,Test class\n'
+        result=self.client.post('/api/admin/roster',headers=self.admin,json={'csv':content,'source':'Corrected official school roster record'})
+        self.assertEqual(result.status_code,200,result.get_json())
+        self.assertEqual(self.client.get('/api/state',headers=headers).status_code,401)
+        accounts=self.client.get('/api/admin/accounts',headers=self.admin).get_json()['accounts']
+        self.assertFalse(next(a for a in accounts if a['student']==sid)['enabled'])
+        student=next(s for s in self.snapshot(self.admin)['state']['students'] if s['id']==sid)
+        self.assertFalse(student['verified']);self.assertIsNone(student['identityCheck'])
+
     def test_manager_can_provision_and_temporary_password_must_change(self):
+        self.school_record('SV260001')
         r=self.client.post('/api/admin/accounts/SV260001',headers=self.admin,json={'identityChecked':True})
         self.assertEqual(r.status_code,200,r.get_json())
         temporary=r.get_json()['temporaryPassword']
@@ -156,6 +188,36 @@ class SharedSqlTests(unittest.TestCase):
         self.assertFalse(self.snapshot(fresh)['state']['session']['mustChangePassword'])
         self.assertEqual(self.client.get('/api/state',headers=headers).status_code,401)
         self.assertEqual(self.client.get('/api/admin/accounts',headers=fresh).status_code,403)
+
+    def test_self_declared_identity_and_unverified_accounts_are_blocked(self):
+        sid=self.school_record(verify=False)
+        self.assertEqual(self.client.post('/api/auth/register',json={'id':sid,'password':'pretend-password'}).status_code,403)
+        issued=self.client.post('/api/admin/accounts/'+sid,headers=self.admin,json={'identityChecked':True})
+        self.assertEqual(issued.status_code,403)
+        checked=self.client.post('/api/admin/verify/'+sid,headers=self.admin,
+            json={'identityChecked':False,'schoolRecordChecked':True,'reference':'Test verification reference'})
+        self.assertEqual(checked.status_code,400)
+        snapshot=self.snapshot(self.admin)
+        student=next(s for s in snapshot['state']['students'] if s['id']==sid)
+        student['verified']=True
+        forged=self.client.patch('/api/state',headers=self.admin,
+            json={'revision':snapshot['revision'],'changes':{'students':snapshot['state']['students']}})
+        self.assertEqual(forged.status_code,403)
+
+    def test_roster_import_is_atomic_and_student_identity_is_immutable(self):
+        sid,headers=self.register()
+        before=self.snapshot(self.admin)
+        bad='MaSinhVien,HoTen,Email,DienThoai,Khoa,Lop\nSV700001,Valid Name,valid@example.invalid,0900000000,Faculty,Class\nNOT-SV,Bad,bad,12,Faculty,Class\n'
+        result=self.client.post('/api/admin/roster',headers=self.admin,json={'csv':bad,'source':'Official test school roster reference'})
+        self.assertEqual(result.status_code,400)
+        self.assertEqual(self.snapshot(self.admin)['revision'],before['revision'])
+        self.assertEqual(self.client.post('/api/admin/roster',headers=headers,json={'csv':bad,'source':'Official test school roster reference'}).status_code,403)
+        self.assertEqual(self.client.post('/api/admin/roster',json={'csv':bad,'source':'Official test school roster reference'}).status_code,401)
+        current=self.snapshot(headers)
+        records=copy.deepcopy(current['state']['students']);records[0]['name']='Different identity'
+        denied=self.client.patch('/api/state',headers=headers,
+            json={'revision':current['revision'],'changes':{'students':records}})
+        self.assertEqual(denied.status_code,403)
 
     def test_student_meter_readings_and_history_are_scoped(self):
         with database(self.cfg) as conn:

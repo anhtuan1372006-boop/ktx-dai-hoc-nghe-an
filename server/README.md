@@ -22,7 +22,8 @@ Tài khoản quản lý `admin` có mật khẩu ngẫu nhiên riêng tại `ser
 - `dbo.KtxSections` lưu các nhóm dữ liệu JSON trong `nvarchar(max)` có kiểm tra ISJSON. Các view `SinhVien`, `Phong`, `HoSoLuuTru`, `HoaDon`, `HopDong`, `YeuCauSuaChua` phục vụ truy vấn trong SSMS. Đây là bước tích hợp tương thích mô hình hiện tại, **chưa phải thiết kế quan hệ chuẩn hóa đầy đủ**.
 - Mỗi lần lưu có SQL transaction, kiểm tra phiên bản/giá trị cũ, kiểm tra phòng/giường và nhật ký. Hai sinh viên sửa hồ sơ riêng vẫn có thể lưu song song; hai người sửa cùng dữ liệu cũ sẽ nhận lỗi 409 để tải lại, tránh ghi đè. Trang không tự chuyển sang dữ liệu mẫu nếu API mất kết nối.
 - Tài khoản, mật khẩu băm scrypt và mã phiên đã băm lưu trong các bảng riêng. Quản lý có mục **Tài khoản sinh viên** để cấp lại mật khẩu sau khi đối chiếu danh tính; mật khẩu tạm chỉ hiện một lần, thu hồi phiên cũ và bắt buộc đổi ở lần đăng nhập tiếp theo. Trình duyệt chỉ nhận dữ liệu theo quyền; phiên đăng nhập lưu trong sessionStorage, có thời hạn 12 giờ và có thể thu hồi.
-- Sinh viên đăng ký mới có `verified=false`. Kết nối SQL không tự xác minh danh tính sinh viên; cần đối chiếu với dữ liệu nhà trường/quy trình xác minh riêng.
+- Không cho tạo danh tính bằng thông tin tự khai. Quản lý nhập CSV từ nguồn trường ở mục **Xác minh sinh viên** (UTF-8, các cột `MaSinhVien,HoTen,Email,DienThoai,Khoa,Lop`, tối đa 1000 dòng / 1 MB), ghi rõ căn cứ. Hồ sơ mới có `verified=false`; dữ liệu mẫu không được coi là nguồn trường đã kiểm chứng. Cán bộ phải đối chiếu người thật và hồ sơ trường rồi ghi nhận kết quả trước khi cấp tài khoản, đăng ký/duyệt lưu trú, phân giường hay kích hoạt hợp đồng. Khi thay đổi thông tin từ nguồn trường, API thu hồi kết quả đối chiếu, vô hiệu hóa tài khoản và các phiên cũ; cần đối chiếu/cấp lại quyền truy cập. Sinh viên không tự sửa họ tên, khoa, lớp hoặc kết quả đối chiếu.
+- Đây là **ghi nhận đối chiếu thủ công của cán bộ**; không phải tự động đọc chip CCCD, xác thực VNeID hay kết nối cơ sở dữ liệu của trường. Luồng v15 cũ được giữ để minh họa khi tắt API và không được chạy vào dữ liệu SQL.
 
 ## Internet
 
@@ -44,7 +45,7 @@ server/.venv/Scripts/python.exe server/check_templates.py
 node tools/test_sql_adapter.cjs
 ```
 
-Kiểm tra tích hợp SQL gồm 10 ca; kiểm tra mẫu giao diện render 112 trường hợp theo quyền quản lý, sinh viên đang ở, sinh viên mới và khách. Kiểm tra adapter bao gồm hàng đợi lưu, xung đột, mã hồ sơ riêng, tìm địa chỉ API và lỗi mất kết nối. Các kiểm tra này không thay thế việc thử nghiệm mọi nghiệp vụ với dữ liệu thật của nhà trường.
+Kiểm tra tích hợp SQL gồm 13 ca; kiểm tra mẫu giao diện render 113 trường hợp theo quyền quản lý, sinh viên đang ở, sinh viên mới và khách. Kiểm tra adapter bao gồm hàng đợi lưu, xung đột, mã hồ sơ riêng, tìm địa chỉ API và lỗi mất kết nối. Bộ 52 kiểm tra lõi xác minh v15 được giữ nguyên. Các kiểm tra này không thay thế việc thử nghiệm mọi nghiệp vụ với dữ liệu thật của nhà trường.
 
 Đã có lưu tệp PDF/PNG/JPG/WebP thật trong SQL (`dbo.KtxFiles`), tải xuống theo quyền và mục **Tệp hồ sơ** cho sinh viên/quản lý. Tin nhắn được chia sẻ thật giữa cổng sinh viên và mục **Tin nhắn sinh viên** của quản lý; sinh viên không thể giả mạo người gửi phía quản lý. Các chức năng cần dịch vụ ngoài hoặc quy tắc triển khai riêng chưa được cấu hình: thanh toán ngân hàng tự động, gửi email khôi phục, xác thực danh tính/OTP và phân quyền nhiều cấp cán bộ. API sẽ từ chối thao tác ngoài quyền/ngoài chuyển trạng thái hỗ trợ thay vì ghi nhận giả thành công. Không nhập hồ sơ thật hoặc thay hệ thống trường đang vận hành trước khi hoàn tất kiểm thử các luồng đó, sao lưu/khôi phục và rà soát bảo mật triển khai.
 

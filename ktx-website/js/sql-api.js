@@ -184,10 +184,6 @@
     const result = await call('/api/auth/login', { role, id, password });
     setToken(result.token); await reload();
   };
-  K.register = async (record) => {
-    const result = await call('/api/auth/register', record);
-    setToken(result.token); await reload();
-  };
   K.changePassword = async (old, value) => {
     const result = await call('/api/auth/password', { old, new: value });
     setToken(result.token);
@@ -295,6 +291,40 @@
     },
   };
   App.QL_NAV.push(['ql-tai-khoan','Tài khoản sinh viên','key-round']);
+  App.pages['ql-xac-minh']={
+    role:'admin',title:'Xác minh sinh viên',
+    render:()=>{
+      const st=App.state('sql-verification',{q:''});
+      const list=K.db.students.filter(s=>!s.historicalPlaceholder&&(!st.q||(s.id+' '+s.name).toLowerCase().includes(st.q.toLowerCase()))).slice(0,60);
+      return App.shell({role:'admin',active:'ql-xac-minh'},'<div class="phead"><h1>Xác minh sinh viên</h1><p>Danh tính lấy từ danh sách trường; quản lý ghi nhận việc đối chiếu với người thật.</p></div><div class="card pad"><h2>Nhập danh sách từ trường</h2><p style="margin:12px 0">CSV UTF-8 có đúng các cột: MaSinhVien,HoTen,Email,DienThoai,Khoa,Lop. Mỗi lần tối đa 1000 hồ sơ. Nếu thay đổi thông tin nguồn của sinh viên, kết quả đối chiếu và phiên đăng nhập cũ sẽ được thu hồi để kiểm tra lại.</p><form id="sql-roster-form"><div class="field"><label for="sql-roster-source">Đơn vị cung cấp, số văn bản hoặc căn cứ đối chiếu</label><input class="input" id="sql-roster-source" required minlength="10" maxlength="500" placeholder="Ví dụ: Danh sách do Phòng Đào tạo cung cấp, văn bản số…"></div><div class="field"><label for="sql-roster-file">Tệp danh sách từ trường</label><input id="sql-roster-file" type="file" accept=".csv,text/csv"></div><div class="field"><label for="sql-roster-csv">Nội dung CSV để kiểm tra trước khi nhập</label><textarea id="sql-roster-csv" class="textarea" required rows="6" placeholder="MaSinhVien,HoTen,Email,DienThoai,Khoa,Lop"></textarea></div><p class="err" id="sql-roster-error" hidden></p><button class="btn btn-red">Nhập và kiểm tra danh sách</button></form></div><div class="card pad" style="margin-top:20px"><h2>Ghi nhận đối chiếu danh tính</h2><p style="margin:12px 0">Chỉ xác nhận sau khi cán bộ đã đối chiếu hồ sơ trường và giấy tờ hợp lệ với người thật. Hệ thống lưu người xử lý, thời gian và căn cứ; không tự đọc chip CCCD hoặc xác thực VNeID.</p><div class="row"><input id="sql-verify-q" class="input" aria-label="Tìm sinh viên" placeholder="Mã sinh viên hoặc họ tên" value="'+App.esc(st.q)+'"><button class="btn btn-outline" id="sql-verify-search">Tìm kiếm</button></div><div class="tbl-wrap" style="margin-top:18px"><table class="tbl"><thead><tr><th>Sinh viên</th><th>Nguồn trường</th><th>Đối chiếu</th><th></th></tr></thead><tbody>'+list.map(s=>'<tr><td><b>'+App.esc(s.id)+'</b><br>'+App.esc(s.name)+'</td><td>'+App.esc(s._rosterSource?.reference||'Chưa có nguồn trường')+'</td><td>'+(s.verified&&s.identityCheck?'Đã ghi nhận đối chiếu':'Chưa đối chiếu')+'</td><td>'+(s._rosterSource?'<button class="btn btn-sm btn-outline" data-verify-student="'+App.esc(s.id)+'">Đối chiếu</button>':'Cần nhập danh sách trước')+'</td></tr>').join('')+'</tbody></table></div><p class="muted small" style="margin-top:12px">Hiển thị tối đa 60 hồ sơ. Dữ liệu mẫu không được coi là danh tính đã xác minh.</p></div>');
+    },
+    mount:root=>{
+      const st=App.state('sql-verification',{q:''}),fail=message=>{const el=root.querySelector('#sql-roster-error');el.textContent=message;el.hidden=false;};
+      root.querySelector('#sql-verify-search').onclick=()=>{st.q=root.querySelector('#sql-verify-q').value.trim();App.refresh();};
+      root.querySelector('#sql-roster-file').onchange=async event=>{const file=event.target.files[0];if(!file)return;if(file.size>1024*1024)return fail('Danh sách tối đa 1 MB.');root.querySelector('#sql-roster-csv').value=await file.text();};
+      root.querySelector('#sql-roster-form').onsubmit=async event=>{
+        event.preventDefault();if(sending||requested)return fail('Chờ thao tác lưu hiện tại hoàn tất.');
+        const button=event.target.querySelector('button');button.disabled=true;
+        try{const r=await call('/api/admin/roster',{csv:root.querySelector('#sql-roster-csv').value,source:root.querySelector('#sql-roster-source').value});await reload();App.refresh();toast('Đã cập nhật '+r.updated+' hồ sơ từ danh sách trường.');}catch(e){fail(e.message);}finally{button.disabled=false;}
+      };
+      root.querySelectorAll('[data-verify-student]').forEach(button=>button.onclick=()=>{
+        const sid=button.dataset.verifyStudent,s=K.student(sid);
+        App.modal({title:'Đối chiếu '+sid,body:'<p><b>'+App.esc(s.name)+'</b><br>'+App.esc(s.email)+' · '+App.esc(s.phone)+'</p><label class="check" style="margin-top:18px"><input id="sql-check-school" type="checkbox">Đã đối chiếu đúng hồ sơ từ trường</label><label class="check" style="margin-top:12px"><input id="sql-check-person" type="checkbox">Đã đối chiếu giấy tờ hợp lệ với người thật</label><div class="field" style="margin-top:16px"><label for="sql-check-reference">Căn cứ, mã biên bản hoặc ghi chú xử lý (không nhập số CCCD đầy đủ)</label><textarea id="sql-check-reference" class="textarea" minlength="10" maxlength="500"></textarea></div><p class="err" id="sql-check-error" hidden></p>',foot:'<button class="btn btn-outline" data-x>Hủy</button><button class="btn btn-red" id="sql-check-save">Ghi nhận đối chiếu</button>',onMount:(modal,close)=>{
+          modal.querySelector('#sql-check-save').onclick=async event=>{
+            const err=modal.querySelector('#sql-check-error');event.target.disabled=true;
+            try{if(sending||requested)throw Error('Chờ thao tác lưu hiện tại hoàn tất.');await call('/api/admin/verify/'+encodeURIComponent(sid),{schoolRecordChecked:modal.querySelector('#sql-check-school').checked,identityChecked:modal.querySelector('#sql-check-person').checked,reference:modal.querySelector('#sql-check-reference').value});await reload();close();App.refresh();toast('Đã lưu kết quả đối chiếu của quản lý.');}catch(e){err.textContent=e.message;err.hidden=false;event.target.disabled=false;}
+          };
+        }});
+      });
+    },
+  };
+  App.QL_NAV.push(['ql-xac-minh','Xác minh sinh viên','shield-check']);
+  App.xmBadges=sid=>'<span class="badge '+(K.student(sid)?.verified?'b-green':'b-orange')+'">'+(K.student(sid)?.verified?'Đã ghi nhận đối chiếu':'Chưa đối chiếu danh tính')+'</span>';
+  App.pages['dang-ky']={
+    title:'Kích hoạt tài khoản sinh viên',
+    render:()=>App.pubHeader()+'<main class="hs" style="max-width:760px;min-height:60vh;padding:64px 24px"><h1>Kích hoạt tài khoản sinh viên</h1><p style="margin:18px 0;line-height:1.8">Liên hệ Ban quản lý để đối chiếu danh sách của trường và giấy tờ với người thật. Sau khi đối chiếu, quản lý cấp mật khẩu tạm riêng cho bạn. Đăng nhập và đổi mật khẩu để sử dụng cổng sinh viên.</p><p style="margin:18px 0;line-height:1.8">Kích hoạt tự động qua email trường hoặc SMS chưa được kết nối. Thông tin tự khai không tạo được tài khoản trên hệ thống dữ liệu chung.</p><a class="btn btn-red" href="#dang-nhap" data-go="dang-nhap">Đã được cấp tài khoản · Đăng nhập</a></main>'+App.pubFooter(),
+    mount:root=>App.bindPubNav(root),
+  };
   App.logout = async () => {
     if (sending || requested) return toast('Vui lòng chờ dữ liệu lưu xong.', 'err');
     try { await call('/api/auth/logout', {}); } catch (e) { /* local sign-out still clears access */ }

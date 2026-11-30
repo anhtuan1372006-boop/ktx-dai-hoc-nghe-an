@@ -184,10 +184,6 @@
     const result = await call('/api/auth/login', { role, id, password });
     setToken(result.token); await reload();
   };
-  K.register = async (record) => {
-    const result = await call('/api/auth/register', record);
-    setToken(result.token); await reload();
-  };
   K.changePassword = async (old, value) => {
     const result = await call('/api/auth/password', { old, new: value });
     setToken(result.token);
@@ -295,6 +291,40 @@
     },
   };
   App.QL_NAV.push(['ql-tai-khoan','T\u00e0i kho\u1ea3n sinh vi\u00ean','key-round']);
+  App.pages['ql-xac-minh']={
+    role:'admin',title:'X\u00e1c minh sinh vi\u00ean',
+    render:()=>{
+      const st=App.state('sql-verification',{q:''});
+      const list=K.db.students.filter(s=>!s.historicalPlaceholder&&(!st.q||(s.id+' '+s.name).toLowerCase().includes(st.q.toLowerCase()))).slice(0,60);
+      return App.shell({role:'admin',active:'ql-xac-minh'},'<div class="phead"><h1>X\u00e1c minh sinh vi\u00ean</h1><p>Danh t\u00ednh l\u1ea5y t\u1eeb danh s\u00e1ch tr\u01b0\u1eddng; qu\u1ea3n l\u00fd ghi nh\u1eadn vi\u1ec7c \u0111\u1ed1i chi\u1ebfu v\u1edbi ng\u01b0\u1eddi th\u1eadt.</p></div><div class="card pad"><h2>Nh\u1eadp danh s\u00e1ch t\u1eeb tr\u01b0\u1eddng</h2><p style="margin:12px 0">CSV UTF-8 c\u00f3 \u0111\u00fang c\u00e1c c\u1ed9t: MaSinhVien,HoTen,Email,DienThoai,Khoa,Lop. M\u1ed7i l\u1ea7n t\u1ed1i \u0111a 1000 h\u1ed3 s\u01a1. N\u1ebfu thay \u0111\u1ed5i th\u00f4ng tin ngu\u1ed3n c\u1ee7a sinh vi\u00ean, k\u1ebft qu\u1ea3 \u0111\u1ed1i chi\u1ebfu v\u00e0 phi\u00ean \u0111\u0103ng nh\u1eadp c\u0169 s\u1ebd \u0111\u01b0\u1ee3c thu h\u1ed3i \u0111\u1ec3 ki\u1ec3m tra l\u1ea1i.</p><form id="sql-roster-form"><div class="field"><label for="sql-roster-source">\u0110\u01a1n v\u1ecb cung c\u1ea5p, s\u1ed1 v\u0103n b\u1ea3n ho\u1eb7c c\u0103n c\u1ee9 \u0111\u1ed1i chi\u1ebfu</label><input class="input" id="sql-roster-source" required minlength="10" maxlength="500" placeholder="V\u00ed d\u1ee5: Danh s\u00e1ch do Ph\u00f2ng \u0110\u00e0o t\u1ea1o cung c\u1ea5p, v\u0103n b\u1ea3n s\u1ed1\u2026"></div><div class="field"><label for="sql-roster-file">T\u1ec7p danh s\u00e1ch t\u1eeb tr\u01b0\u1eddng</label><input id="sql-roster-file" type="file" accept=".csv,text/csv"></div><div class="field"><label for="sql-roster-csv">N\u1ed9i dung CSV \u0111\u1ec3 ki\u1ec3m tra tr\u01b0\u1edbc khi nh\u1eadp</label><textarea id="sql-roster-csv" class="textarea" required rows="6" placeholder="MaSinhVien,HoTen,Email,DienThoai,Khoa,Lop"></textarea></div><p class="err" id="sql-roster-error" hidden></p><button class="btn btn-red">Nh\u1eadp v\u00e0 ki\u1ec3m tra danh s\u00e1ch</button></form></div><div class="card pad" style="margin-top:20px"><h2>Ghi nh\u1eadn \u0111\u1ed1i chi\u1ebfu danh t\u00ednh</h2><p style="margin:12px 0">Ch\u1ec9 x\u00e1c nh\u1eadn sau khi c\u00e1n b\u1ed9 \u0111\u00e3 \u0111\u1ed1i chi\u1ebfu h\u1ed3 s\u01a1 tr\u01b0\u1eddng v\u00e0 gi\u1ea5y t\u1edd h\u1ee3p l\u1ec7 v\u1edbi ng\u01b0\u1eddi th\u1eadt. H\u1ec7 th\u1ed1ng l\u01b0u ng\u01b0\u1eddi x\u1eed l\u00fd, th\u1eddi gian v\u00e0 c\u0103n c\u1ee9; kh\u00f4ng t\u1ef1 \u0111\u1ecdc chip CCCD ho\u1eb7c x\u00e1c th\u1ef1c VNeID.</p><div class="row"><input id="sql-verify-q" class="input" aria-label="T\u00ecm sinh vi\u00ean" placeholder="M\u00e3 sinh vi\u00ean ho\u1eb7c h\u1ecd t\u00ean" value="'+App.esc(st.q)+'"><button class="btn btn-outline" id="sql-verify-search">T\u00ecm ki\u1ebfm</button></div><div class="tbl-wrap" style="margin-top:18px"><table class="tbl"><thead><tr><th>Sinh vi\u00ean</th><th>Ngu\u1ed3n tr\u01b0\u1eddng</th><th>\u0110\u1ed1i chi\u1ebfu</th><th></th></tr></thead><tbody>'+list.map(s=>'<tr><td><b>'+App.esc(s.id)+'</b><br>'+App.esc(s.name)+'</td><td>'+App.esc(s._rosterSource?.reference||'Ch\u01b0a c\u00f3 ngu\u1ed3n tr\u01b0\u1eddng')+'</td><td>'+(s.verified&&s.identityCheck?'\u0110\u00e3 ghi nh\u1eadn \u0111\u1ed1i chi\u1ebfu':'Ch\u01b0a \u0111\u1ed1i chi\u1ebfu')+'</td><td>'+(s._rosterSource?'<button class="btn btn-sm btn-outline" data-verify-student="'+App.esc(s.id)+'">\u0110\u1ed1i chi\u1ebfu</button>':'C\u1ea7n nh\u1eadp danh s\u00e1ch tr\u01b0\u1edbc')+'</td></tr>').join('')+'</tbody></table></div><p class="muted small" style="margin-top:12px">Hi\u1ec3n th\u1ecb t\u1ed1i \u0111a 60 h\u1ed3 s\u01a1. D\u1eef li\u1ec7u m\u1eabu kh\u00f4ng \u0111\u01b0\u1ee3c coi l\u00e0 danh t\u00ednh \u0111\u00e3 x\u00e1c minh.</p></div>');
+    },
+    mount:root=>{
+      const st=App.state('sql-verification',{q:''}),fail=message=>{const el=root.querySelector('#sql-roster-error');el.textContent=message;el.hidden=false;};
+      root.querySelector('#sql-verify-search').onclick=()=>{st.q=root.querySelector('#sql-verify-q').value.trim();App.refresh();};
+      root.querySelector('#sql-roster-file').onchange=async event=>{const file=event.target.files[0];if(!file)return;if(file.size>1024*1024)return fail('Danh s\u00e1ch t\u1ed1i \u0111a 1 MB.');root.querySelector('#sql-roster-csv').value=await file.text();};
+      root.querySelector('#sql-roster-form').onsubmit=async event=>{
+        event.preventDefault();if(sending||requested)return fail('Ch\u1edd thao t\u00e1c l\u01b0u hi\u1ec7n t\u1ea1i ho\u00e0n t\u1ea5t.');
+        const button=event.target.querySelector('button');button.disabled=true;
+        try{const r=await call('/api/admin/roster',{csv:root.querySelector('#sql-roster-csv').value,source:root.querySelector('#sql-roster-source').value});await reload();App.refresh();toast('\u0110\u00e3 c\u1eadp nh\u1eadt '+r.updated+' h\u1ed3 s\u01a1 t\u1eeb danh s\u00e1ch tr\u01b0\u1eddng.');}catch(e){fail(e.message);}finally{button.disabled=false;}
+      };
+      root.querySelectorAll('[data-verify-student]').forEach(button=>button.onclick=()=>{
+        const sid=button.dataset.verifyStudent,s=K.student(sid);
+        App.modal({title:'\u0110\u1ed1i chi\u1ebfu '+sid,body:'<p><b>'+App.esc(s.name)+'</b><br>'+App.esc(s.email)+' \u00b7 '+App.esc(s.phone)+'</p><label class="check" style="margin-top:18px"><input id="sql-check-school" type="checkbox">\u0110\u00e3 \u0111\u1ed1i chi\u1ebfu \u0111\u00fang h\u1ed3 s\u01a1 t\u1eeb tr\u01b0\u1eddng</label><label class="check" style="margin-top:12px"><input id="sql-check-person" type="checkbox">\u0110\u00e3 \u0111\u1ed1i chi\u1ebfu gi\u1ea5y t\u1edd h\u1ee3p l\u1ec7 v\u1edbi ng\u01b0\u1eddi th\u1eadt</label><div class="field" style="margin-top:16px"><label for="sql-check-reference">C\u0103n c\u1ee9, m\u00e3 bi\u00ean b\u1ea3n ho\u1eb7c ghi ch\u00fa x\u1eed l\u00fd (kh\u00f4ng nh\u1eadp s\u1ed1 CCCD \u0111\u1ea7y \u0111\u1ee7)</label><textarea id="sql-check-reference" class="textarea" minlength="10" maxlength="500"></textarea></div><p class="err" id="sql-check-error" hidden></p>',foot:'<button class="btn btn-outline" data-x>H\u1ee7y</button><button class="btn btn-red" id="sql-check-save">Ghi nh\u1eadn \u0111\u1ed1i chi\u1ebfu</button>',onMount:(modal,close)=>{
+          modal.querySelector('#sql-check-save').onclick=async event=>{
+            const err=modal.querySelector('#sql-check-error');event.target.disabled=true;
+            try{if(sending||requested)throw Error('Ch\u1edd thao t\u00e1c l\u01b0u hi\u1ec7n t\u1ea1i ho\u00e0n t\u1ea5t.');await call('/api/admin/verify/'+encodeURIComponent(sid),{schoolRecordChecked:modal.querySelector('#sql-check-school').checked,identityChecked:modal.querySelector('#sql-check-person').checked,reference:modal.querySelector('#sql-check-reference').value});await reload();close();App.refresh();toast('\u0110\u00e3 l\u01b0u k\u1ebft qu\u1ea3 \u0111\u1ed1i chi\u1ebfu c\u1ee7a qu\u1ea3n l\u00fd.');}catch(e){err.textContent=e.message;err.hidden=false;event.target.disabled=false;}
+          };
+        }});
+      });
+    },
+  };
+  App.QL_NAV.push(['ql-xac-minh','X\u00e1c minh sinh vi\u00ean','shield-check']);
+  App.xmBadges=sid=>'<span class="badge '+(K.student(sid)?.verified?'b-green':'b-orange')+'">'+(K.student(sid)?.verified?'\u0110\u00e3 ghi nh\u1eadn \u0111\u1ed1i chi\u1ebfu':'Ch\u01b0a \u0111\u1ed1i chi\u1ebfu danh t\u00ednh')+'</span>';
+  App.pages['dang-ky']={
+    title:'K\u00edch ho\u1ea1t t\u00e0i kho\u1ea3n sinh vi\u00ean',
+    render:()=>App.pubHeader()+'<main class="hs" style="max-width:760px;min-height:60vh;padding:64px 24px"><h1>K\u00edch ho\u1ea1t t\u00e0i kho\u1ea3n sinh vi\u00ean</h1><p style="margin:18px 0;line-height:1.8">Li\u00ean h\u1ec7 Ban qu\u1ea3n l\u00fd \u0111\u1ec3 \u0111\u1ed1i chi\u1ebfu danh s\u00e1ch c\u1ee7a tr\u01b0\u1eddng v\u00e0 gi\u1ea5y t\u1edd v\u1edbi ng\u01b0\u1eddi th\u1eadt. Sau khi \u0111\u1ed1i chi\u1ebfu, qu\u1ea3n l\u00fd c\u1ea5p m\u1eadt kh\u1ea9u t\u1ea1m ri\u00eang cho b\u1ea1n. \u0110\u0103ng nh\u1eadp v\u00e0 \u0111\u1ed5i m\u1eadt kh\u1ea9u \u0111\u1ec3 s\u1eed d\u1ee5ng c\u1ed5ng sinh vi\u00ean.</p><p style="margin:18px 0;line-height:1.8">K\u00edch ho\u1ea1t t\u1ef1 \u0111\u1ed9ng qua email tr\u01b0\u1eddng ho\u1eb7c SMS ch\u01b0a \u0111\u01b0\u1ee3c k\u1ebft n\u1ed1i. Th\u00f4ng tin t\u1ef1 khai kh\u00f4ng t\u1ea1o \u0111\u01b0\u1ee3c t\u00e0i kho\u1ea3n tr\u00ean h\u1ec7 th\u1ed1ng d\u1eef li\u1ec7u chung.</p><a class="btn btn-red" href="#dang-nhap" data-go="dang-nhap">\u0110\u00e3 \u0111\u01b0\u1ee3c c\u1ea5p t\u00e0i kho\u1ea3n \u00b7 \u0110\u0103ng nh\u1eadp</a></main>'+App.pubFooter(),
+    mount:root=>App.bindPubNav(root),
+  };
   App.logout = async () => {
     if (sending || requested) return toast('Vui l\u00f2ng ch\u1edd d\u1eef li\u1ec7u l\u01b0u xong.', 'err');
     try { await call('/api/auth/logout', {}); } catch (e) { /* local sign-out still clears access */ }
