@@ -7,7 +7,7 @@ Website quản lý ký túc xá cho một tòa nhà 4 tầng, gồm 35 màn hìn
 
 **Xem trực tuyến:** https://anhtuan1372006-boop.github.io/ktx-dai-hoc-nghe-an/
 
-Trang được phục vụ từ nhánh `gh-pages`, chứa nội dung thư mục `ktx-dist/` (với `mo-tren-may.html` đổi tên thành `index.html` và thêm file `.nojekyll`).
+Trang được phục vụ từ nhánh `gh-pages`, chứa nội dung thư mục `ktx-dist/`, thêm `.nojekyll` và giữ tệp địa chỉ API đang chạy bằng `python tools/publish_pages.py --site`.
 
 - **Trang công khai (giao diện khách):** trang chủ mới theo ảnh `BỔ SUNG CHỨC NĂNG/Giao diện khách - trang chủ.webp` (loại phòng, phòng sẵn sàng, đời sống KTX, album khoảnh khắc, câu hỏi thường gặp), tiện ích, sự kiện (sinh viên đăng ký tham gia), hướng dẫn & hỏi đáp (gửi câu hỏi cho Ban quản lý), tra cứu hồ sơ không cần đăng nhập, tìm phòng, chi tiết phòng và chọn giường, đăng nhập, đăng ký, quên mật khẩu.
 - **v14 – Logo NAU, dữ liệu mẫu và dịch vụ KTX (`css/v14.css`, `js/v14-dichvu.js`, `assets/brand/`):**
@@ -31,6 +31,12 @@ Trang được phục vụ từ nhánh `gh-pages`, chứa nội dung thư mục 
   - Điện nước: ghi chỉ số theo tầng kèm ảnh đồng hồ, kiểm tra bất thường, chốt chỉ số, phân bổ phí (chia đều / theo ngày ở), phát hành hóa đơn; sinh viên xem điện nước phòng và yêu cầu kiểm tra chỉ số.
   - Chuyển phòng: sinh viên chọn giường trên sơ đồ, Ban quản lý xét duyệt (giữ chỗ giường đích), bàn giao hai phía, sinh viên xác nhận nhận phòng.
   - Cư trú: đăng ký và theo dõi tạm vắng; trả phòng & đối soát tiền cọc; gia hạn lưu trú.
+
+## Bản kết nối SQL Server (thử nghiệm)
+
+Đã bổ sung API trong `server/`, kết nối database `KTXNgheAn` trên `.\SQLEXPRESS`; xem [hướng dẫn SQL Server](server/README.md). Giao diện GitHub tự đọc địa chỉ API HTTPS từ `api-endpoint.json`; dịch vụ trên máy cập nhật tệp này khi tunnel đổi địa chỉ, không cần sửa mã nguồn mỗi lần. Đường Quick Tunnel hiện tại chỉ là bản thử: máy chủ/API/tunnel phải đang chạy; dịch vụ đã có tác vụ tự khởi động khi đăng nhập Windows và tự cập nhật hostname mới lên GitHub. Chưa phải dịch vụ ổn định 24/7.
+
+Tài khoản quản lý SQL là `admin`, mật khẩu ngẫu nhiên nằm riêng trên máy tại `server/.runtime/QUAN_TRI_KTXNgheAn.txt` (không đưa lên Git). Các tài khoản mẫu bên dưới chỉ áp dụng khi tắt cấu hình API để chạy bản minh họa localStorage; không đăng nhập được vào dữ liệu SQL. Dữ liệu SQL ban đầu là bộ dữ liệu mẫu của kho mã, chưa tự nhập những chỉnh sửa riêng trong từng trình duyệt.
 
 ## Tài khoản dùng thử
 
@@ -101,4 +107,4 @@ Thiết lập này áp dụng cho commit mới; lịch sử đã có trên GitHu
 
 ## Lưu ý
 
-Dữ liệu dùng thử được lưu trong `localStorage` của từng trình duyệt. Thanh toán, khôi phục mật khẩu và phân quyền là các luồng mô phỏng. Danh sách hóa đơn và báo cáo có thể tải dưới dạng CSV. Biên nhận và thỏa thuận có thể in hoặc lưu PDF qua hộp thoại in của trình duyệt. Mục "Khôi phục dữ liệu mẫu" trong menu Ban quản lý đưa hệ thống về trạng thái ban đầu.
+Khi tắt cấu hình API, dữ liệu dùng thử được lưu trong `localStorage` của từng trình duyệt. Bản SQL lưu dùng chung trên máy chủ; xem `server/README.md` về phạm vi tích hợp và các luồng còn cần hoàn thiện. Thanh toán, khôi phục mật khẩu và phân quyền là các luồng mô phỏng. Danh sách hóa đơn và báo cáo có thể tải dưới dạng CSV. Biên nhận và thỏa thuận có thể in hoặc lưu PDF qua hộp thoại in của trình duyệt. Mục "Khôi phục dữ liệu mẫu" trong menu Ban quản lý đưa hệ thống về trạng thái ban đầu.

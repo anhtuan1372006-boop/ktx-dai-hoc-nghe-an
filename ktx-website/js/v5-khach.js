@@ -120,7 +120,7 @@
           <div class="h13-cta"><a href="#" class="h13-btn h13-red" data-go="phong-o">${mk('ic-btn-bed', 'm13-bed')}<span class="t13">Khám phá phòng ở</span>${mk('ic-btn-arrow', 'm13-arrow')}</a><a href="#" class="h13-btn h13-line" data-go="${App.portalGo()}">${mk('ic-user', 'm13-user')}<span class="t13">${s && s.role === 'admin' ? 'Trang quản lý' : 'Cổng sinh viên'}</span></a></div>
         </div></div></section>
       <section class="s13" aria-label="Ký túc xá trong số liệu"><div class="s13-in">
-        ${[['ic-building', b2(K.khus().length), 'Tầng nhà'], ['ic-bed', b2(K.db.rooms.length), 'Phòng ở'], ['ic-users', b2(K.db.students.filter((x) => x.status === 'dang-o').length), 'Sinh viên'], ['ic-bed-check', b2(K.db.rooms.reduce((n, r) => n + K.freeBeds(r.code), 0)), 'Chỗ trống'], ['ic-database', '', 'Số liệu thực tế']].map(([i, n, t], k) => `<div class="s13-it s13-${k + 1}">${mk(i, 's13-ic')}${n ? `<b class="t13">${n}</b>` : ''}<span class="t13">${t}</span></div>`).join('')}
+        ${[['ic-building', b2(K.khus().length), 'Tầng nhà'], ['ic-bed', b2(K.db.rooms.length), 'Phòng ở'], ['ic-users', b2(K.db.session?.role !== 'admin' && K.db.publicStats ? K.db.publicStats.residents : K.db.students.filter((x) => x.status === 'dang-o').length), 'Sinh viên'], ['ic-bed-check', b2(K.db.rooms.reduce((n, r) => n + K.freeBeds(r.code), 0)), 'Chỗ trống'], ['ic-database', '', 'Số liệu thực tế']].map(([i, n, t], k) => `<div class="s13-it s13-${k + 1}">${mk(i, 's13-ic')}${n ? `<b class="t13">${n}</b>` : ''}<span class="t13">${t}</span></div>`).join('')}
       </div></section>
       <div class="home-flow">
         <section class="hs">${head('01', 'Hệ thống ký túc xá trường Đại học Nghệ An', 'Tìm phòng, đăng ký lưu trú, tra cứu hồ sơ, theo dõi hóa đơn và gửi yêu cầu sửa chữa trên cổng sinh viên.', ['Xem tất cả phòng ở', 'phong-o'])}
@@ -214,11 +214,16 @@
     },
     mount: (root) => {
       const f = root.querySelector('#hc-form');
-      f.onsubmit = (e) => {
+      f.onsubmit = async (e) => {
         e.preventDefault(); const v = (id) => f.querySelector(id).value.trim(); const err = f.querySelector('#hc-err'); const fail = (m) => { err.textContent = m; err.hidden = false; };
         if (!v('#hc-name')) return fail('Vui lòng nhập họ và tên.');
         if (!/^\S+@\S+\.\S+$/.test(v('#hc-contact')) && !/^0\d{9}$/.test(v('#hc-contact').replace(/\s/g, ''))) return fail('Nhập email hợp lệ hoặc số điện thoại 10 chữ số.');
         if (v('#hc-msg').length < 10) return fail('Nội dung cần tối thiểu 10 ký tự.');
+        if (K.connected) {
+          try { await K.sendContact({name:v('#hc-name'),contact:v('#hc-contact'),msg:v('#hc-msg')}); }
+          catch (e) { return fail(e.message); }
+          f.reset(); err.hidden = true; App.toast('Đã gửi câu hỏi đến Ban quản lý.'); return;
+        }
         K.db.contacts.unshift({ id: 'LH-' + Date.now(), name: v('#hc-name'), contact: v('#hc-contact'), topic: v('#hc-topic'), msg: v('#hc-msg'), at: K.now(), done: false });
         K.save(); f.reset(); err.hidden = true; App.toast('Đã gửi câu hỏi. Ban quản lý sẽ liên hệ lại với bạn sớm.');
       };

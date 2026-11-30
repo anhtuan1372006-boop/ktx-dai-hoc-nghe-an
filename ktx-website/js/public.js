@@ -13,7 +13,7 @@
       <div>${ic('clock')}<span>Giờ làm việc</span><b>7:30 – 17:00, Thứ Hai – Thứ Bảy</b></div></div>
       <div class="field" style="margin-top:16px"><label for="ct-msg">Để lại lời nhắn</label><textarea id="ct-msg" class="textarea" placeholder="Bạn cần tư vấn về phòng nào, thời gian nào..."></textarea></div>`,
     foot: `<button class="btn btn-outline" data-x>Đóng</button><button class="btn btn-red" data-send>${ic('send')}Gửi lời nhắn</button>`,
-    onMount: (el, close) => el.querySelector('[data-send]').onclick = () => { const m = el.querySelector('#ct-msg').value.trim(); if (!m) return App.toast('Vui lòng nhập nội dung lời nhắn', 'err'); const me = K.me(); K.db.contacts.unshift({ id: 'LH-' + Date.now(), name: me ? me.name + ' (' + me.id + ')' : 'Khách truy cập', contact: me ? me.email : 'Không để lại', msg: m, at: K.now(), done: false }); K.save(); close(); App.toast('Đã gửi lời nhắn. Ban quản lý sẽ liên hệ lại với bạn.'); } });
+    onMount: (el, close) => el.querySelector('[data-send]').onclick = async () => { const m = el.querySelector('#ct-msg').value.trim(); if (!m) return App.toast('Vui lòng nhập nội dung lời nhắn', 'err'); const me = K.me(); if (K.connected) { try { await K.sendContact({name:me ? me.name : 'Khách truy cập',contact:me ? me.email : 'Không để lại',msg:m}); close(); App.toast('Đã gửi lời nhắn.'); } catch(e) { App.toast(e.message,'err'); } return; } K.db.contacts.unshift({ id: 'LH-' + Date.now(), name: me ? me.name + ' (' + me.id + ')' : 'Khách truy cập', contact: me ? me.email : 'Không để lại', msg: m, at: K.now(), done: false }); K.save(); close(); App.toast('Đã gửi lời nhắn. Ban quản lý sẽ liên hệ lại với bạn.'); } });
 
   // ============ 1. Trang chủ ============
   P['trang-chu'] = {
@@ -204,16 +204,18 @@
     mount: (root) => {
       const st = App.st.login;
       root.querySelectorAll('[data-role]').forEach((b) => b.onclick = () => { st.role = b.dataset.role; st.msg = ''; App.refresh(); });
-      root.querySelector('#lg-help').onclick = () => App.modal({ title: 'Hỗ trợ đăng nhập', body: `<p style="line-height:1.6">Liên hệ Ban quản lý ký túc xá qua hotline <b>${K.db.general.hotline}</b> hoặc email <b>${K.db.general.email}</b>.</p>
+      root.querySelector('#lg-help').onclick = () => K.connected ? App.toast('Liên hệ Ban quản lý để được cấp tài khoản. Tài khoản dùng thử không truy cập được dữ liệu SQL.') : App.modal({ title: 'Hỗ trợ đăng nhập', body: `<p style="line-height:1.6">Liên hệ Ban quản lý ký túc xá qua hotline <b>${K.db.general.hotline}</b> hoặc email <b>${K.db.general.email}</b>.</p>
         <div class="card" style="box-shadow:none;background:var(--blue-50);padding:16px 18px;margin-top:16px"><b style="color:var(--navy)">Tài khoản dùng thử</b>
         <div class="info-list" style="margin-top:8px"><div>${ic('graduation-cap')}<span>Sinh viên: <b>SV260001</b> / <b>12345678</b></span><button class="btn btn-sm btn-red" data-fill="student">Dùng</button></div>
         <div>${ic('shield-check')}<span>Ban quản lý: <b>admin</b> / <b>admin123</b></span><button class="btn btn-sm btn-red" data-fill="admin">Dùng</button></div></div></div>`,
         onMount: (el, close) => el.querySelectorAll('[data-fill]').forEach((b) => b.onclick = () => { close(); doLogin(b.dataset.fill, b.dataset.fill === 'admin' ? 'admin' : 'SV260001', b.dataset.fill === 'admin' ? 'admin123' : '12345678'); }) });
-      function doLogin(role, id, pw) {
+      async function doLogin(role, id, pw) {
         const err = root.querySelector('#lg-err');
         const fail = (m) => { if (err) { err.textContent = m; err.hidden = false; } };
         if (!id || !pw) return fail('Vui lòng nhập đầy đủ tài khoản và mật khẩu.');
-        if (role === 'admin') {
+        if (K.connected) {
+          try { await K.login(role, id, pw); } catch (e) { return fail(e.message); }
+        } else if (role === 'admin') {
           if (!((id === 'admin' || id === 'quanly@dhna.edu.vn') && pw === (K.db.adminPw || 'admin123'))) return fail('Tên đăng nhập hoặc mật khẩu không đúng.');
           K.db.session = { role: 'admin', temp: !root.querySelector('#lg-rem').checked };
         } else {
@@ -244,7 +246,7 @@
           <div class="field"><label for="rg-id">Mã sinh viên</label><div class="iwrap">${ic('graduation-cap')}<input id="rg-id" class="input" placeholder="Nhập mã sinh viên"></div></div>
           <div class="field"><label for="rg-mail">Email</label><div class="iwrap">${ic('mail')}<input id="rg-mail" type="email" class="input" placeholder="Nhập email của bạn" autocomplete="email"></div></div>
           <div class="field"><label for="rg-phone">Số điện thoại</label><div class="iwrap">${ic('phone')}<input id="rg-phone" class="input" placeholder="Nhập số điện thoại" inputmode="tel"></div></div>
-          <div class="field"><label for="rg-pw">Mật khẩu</label><div class="iwrap">${ic('lock-keyhole')}<input id="rg-pw" type="password" class="input" placeholder="Nhập mật khẩu" autocomplete="new-password"><button type="button" class="eye" aria-label="Hiện mật khẩu">${ic('eye')}</button></div><small class="muted" style="font-size:14.5px">Tối thiểu 8 ký tự</small></div>
+          <div class="field"><label for="rg-pw">Mật khẩu</label><div class="iwrap">${ic('lock-keyhole')}<input id="rg-pw" type="password" class="input" placeholder="Nhập mật khẩu" autocomplete="new-password"><button type="button" class="eye" aria-label="Hiện mật khẩu">${ic('eye')}</button></div><small class="muted" style="font-size:14.5px">${K.connected ? 'Tối thiểu 12 ký tự trên hệ thống dữ liệu chung' : 'Tối thiểu 8 ký tự'}</small></div>
           <div class="field"><label for="rg-pw2">Xác nhận mật khẩu</label><div class="iwrap">${ic('lock-keyhole')}<input id="rg-pw2" type="password" class="input" placeholder="Nhập lại mật khẩu" autocomplete="new-password"><button type="button" class="eye" aria-label="Hiện mật khẩu">${ic('eye')}</button></div></div>
         </div>
         <label class="check" style="margin-top:22px;font-size:16.5px"><input type="checkbox" id="rg-agree" style="width:26px;height:26px;border-radius:7px;border-color:#1c3a8e">Tôi đồng ý với <a href="#" id="rg-terms" style="text-decoration:underline">điều khoản sử dụng</a></label>
@@ -255,7 +257,7 @@
       <div class="right"><a href="#" class="back-link" data-go="trang-chu">Về trang giới thiệu ${ic('arrow-right')}</a></div></div>`,
     mount: (root) => {
       root.querySelector('#rg-terms').onclick = (e) => { e.preventDefault(); App.modal({ title: 'Điều khoản sử dụng', body: `<ol style="line-height:1.8;padding-left:20px;margin:0">${['Thông tin đăng ký phải chính xác, trùng khớp với hồ sơ sinh viên của nhà trường.', 'Mỗi sinh viên chỉ được tạo một tài khoản trên cổng ký túc xá.', 'Bạn chịu trách nhiệm bảo mật mật khẩu và mọi thao tác trên tài khoản của mình.', ...App.RULES.slice(0, 3)].map((x) => `<li>${x}</li>`).join('')}</ol>`, foot: `<button class="btn btn-red" data-ok>Tôi đồng ý</button>`, onMount: (el, close) => el.querySelector('[data-ok]').onclick = () => { root.querySelector('#rg-agree').checked = true; close(); } }); };
-      root.querySelector('#rg-form').onsubmit = (e) => {
+      root.querySelector('#rg-form').onsubmit = async (e) => {
         e.preventDefault();
         const v = (id) => root.querySelector(id).value.trim();
         const err = root.querySelector('#rg-err');
@@ -269,6 +271,12 @@
         if (pw !== pw2) return fail('Mật khẩu xác nhận không khớp.');
         if (!root.querySelector('#rg-agree').checked) return fail('Bạn cần đồng ý với điều khoản sử dụng.');
         if (K.db.students.some((s) => s.id === id || s.email.toLowerCase() === mail.toLowerCase())) return fail('Mã sinh viên hoặc email đã được đăng ký. Hãy đăng nhập.');
+        if (K.connected) {
+          try { await K.register({id, name, email: mail, phone: phone.replace(/\s/g, ''), password: pw}); }
+          catch (e) { return fail(e.message); }
+          App.toast('Đã tạo tài khoản. Thông tin sinh viên đang chờ xác minh.');
+          App.go('sv-dang-ky-luu-tru'); return;
+        }
         K.db.students.push({ id, name, email: mail, phone: phone.replace(/\s/g, ''), password: pw, faculty: '', cls: '', course: '2026 – 2030', room: null, bed: null, status: 'moi', avatar: 'av_hoanganh', emergency: { name: '', relation: '', phone: '' } });
         K.db.session = { role: 'student', id };
         K.save();
@@ -338,6 +346,7 @@
       App.bindPubNav(root);
       root.querySelectorAll('[data-scr]').forEach((b) => b.onclick = () => {
         const s = SCREENS.find((x) => x[0] === +b.dataset.scr);
+        if (K.connected) { App.go(s[2]); return; }
         if (s[3] === 'student') K.db.session = { role: 'student', id: 'SV260001' };
         if (s[3] === 'admin') K.db.session = { role: 'admin' };
         if (s[0] === 4) App.st['detail-B204'] = null;

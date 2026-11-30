@@ -216,7 +216,7 @@
     }));
     m.querySelectorAll('[data-logout]').forEach((b) => b.onclick = () => App.logout());
     const ar = m.querySelector('[data-allread]'); if (ar) ar.onclick = () => { App.myNotes().forEach((n) => n.read = true); K.save(); App.refresh(); App.toast('\u0110\u00e3 \u0111\u00e1nh d\u1ea5u t\u1ea5t c\u1ea3 l\u00e0 \u0111\u00e3 \u0111\u1ecdc'); };
-    const rs = m.querySelector('[data-reset]'); if (rs) rs.onclick = () => App.confirm('Kh\u00f4i ph\u1ee5c d\u1eef li\u1ec7u m\u1eabu', 'M\u1ecdi thay \u0111\u1ed5i b\u1ea1n \u0111\u00e3 th\u1ef1c hi\u1ec7n tr\u00ean tr\u00ecnh duy\u1ec7t n\u00e0y s\u1ebd b\u1ecb x\u00f3a v\u00e0 h\u1ec7 th\u1ed1ng tr\u1edf v\u1ec1 d\u1eef li\u1ec7u m\u1eabu ban \u0111\u1ea7u.', 'Kh\u00f4i ph\u1ee5c', () => { const s = K.db.session; K.reset(); K.db.session = s; K.save(); App.refresh(); App.toast('\u0110\u00e3 kh\u00f4i ph\u1ee5c d\u1eef li\u1ec7u m\u1eabu'); }, true);
+    const rs = m.querySelector('[data-reset]'); if (rs && K.connected) rs.remove(); if (rs && !K.connected) rs.onclick = () => App.confirm('Kh\u00f4i ph\u1ee5c d\u1eef li\u1ec7u m\u1eabu', 'M\u1ecdi thay \u0111\u1ed5i b\u1ea1n \u0111\u00e3 th\u1ef1c hi\u1ec7n tr\u00ean tr\u00ecnh duy\u1ec7t n\u00e0y s\u1ebd b\u1ecb x\u00f3a v\u00e0 h\u1ec7 th\u1ed1ng tr\u1edf v\u1ec1 d\u1eef li\u1ec7u m\u1eabu ban \u0111\u1ea7u.', 'Kh\u00f4i ph\u1ee5c', () => { const s = K.db.session; K.reset(); K.db.session = s; K.save(); App.refresh(); App.toast('\u0110\u00e3 kh\u00f4i ph\u1ee5c d\u1eef li\u1ec7u m\u1eabu'); }, true);
     const off = (e) => { if (!m.contains(e.target)) { m.remove(); document.removeEventListener('click', off); } };
     setTimeout(() => document.addEventListener('click', off), 0);
   };
@@ -320,7 +320,7 @@
 
   App.boot = () => {
     const tok = () => { try { return decodeURIComponent(location.hash.slice(1)); } catch (e) { return location.hash.slice(1); } };
-    try { const as = new URLSearchParams(location.search).get('as'); if (as === 'student') { K.db.session = { role: 'student', id: 'SV260001' }; } else if (as === 'admin') { K.db.session = { role: 'admin' }; } } catch (e) { /* no query */ }
+    try { const as = K.connected ? null : new URLSearchParams(location.search).get('as'); if (as === 'student') { K.db.session = { role: 'student', id: 'SV260001' }; } else if (as === 'admin') { K.db.session = { role: 'admin' }; } } catch (e) { /* no query */ }
     const start = () => { App.render(tok() || 'trang-chu'); if (tok()) { try { if (tok() !== App.route) history.replaceState(null, '', '#' + App.route); } catch (e) { /* sandbox */ } } };
     const fixUrl = () => { try { if (tok() !== App.route) history.replaceState(history.state, '', '#' + App.route); } catch (e) { /* sandbox */ } };
     const back = () => { const t = tok() || 'trang-chu'; if (t === App.route) return; App.render(t); fixUrl(); const y = (history.state && history.state.y) || 0; requestAnimationFrame(() => window.scrollTo(0, y)); };

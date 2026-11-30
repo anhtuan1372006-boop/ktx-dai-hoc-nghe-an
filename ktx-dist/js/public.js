@@ -13,7 +13,7 @@
       <div>${ic('clock')}<span>Gi\u1edd l\u00e0m vi\u1ec7c</span><b>7:30 \u2013 17:00, Th\u1ee9 Hai \u2013 Th\u1ee9 B\u1ea3y</b></div></div>
       <div class="field" style="margin-top:16px"><label for="ct-msg">\u0110\u1ec3 l\u1ea1i l\u1eddi nh\u1eafn</label><textarea id="ct-msg" class="textarea" placeholder="B\u1ea1n c\u1ea7n t\u01b0 v\u1ea5n v\u1ec1 ph\u00f2ng n\u00e0o, th\u1eddi gian n\u00e0o..."></textarea></div>`,
     foot: `<button class="btn btn-outline" data-x>\u0110\u00f3ng</button><button class="btn btn-red" data-send>${ic('send')}G\u1eedi l\u1eddi nh\u1eafn</button>`,
-    onMount: (el, close) => el.querySelector('[data-send]').onclick = () => { const m = el.querySelector('#ct-msg').value.trim(); if (!m) return App.toast('Vui l\u00f2ng nh\u1eadp n\u1ed9i dung l\u1eddi nh\u1eafn', 'err'); const me = K.me(); K.db.contacts.unshift({ id: 'LH-' + Date.now(), name: me ? me.name + ' (' + me.id + ')' : 'Kh\u00e1ch truy c\u1eadp', contact: me ? me.email : 'Kh\u00f4ng \u0111\u1ec3 l\u1ea1i', msg: m, at: K.now(), done: false }); K.save(); close(); App.toast('\u0110\u00e3 g\u1eedi l\u1eddi nh\u1eafn. Ban qu\u1ea3n l\u00fd s\u1ebd li\u00ean h\u1ec7 l\u1ea1i v\u1edbi b\u1ea1n.'); } });
+    onMount: (el, close) => el.querySelector('[data-send]').onclick = async () => { const m = el.querySelector('#ct-msg').value.trim(); if (!m) return App.toast('Vui l\u00f2ng nh\u1eadp n\u1ed9i dung l\u1eddi nh\u1eafn', 'err'); const me = K.me(); if (K.connected) { try { await K.sendContact({name:me ? me.name : 'Kh\u00e1ch truy c\u1eadp',contact:me ? me.email : 'Kh\u00f4ng \u0111\u1ec3 l\u1ea1i',msg:m}); close(); App.toast('\u0110\u00e3 g\u1eedi l\u1eddi nh\u1eafn.'); } catch(e) { App.toast(e.message,'err'); } return; } K.db.contacts.unshift({ id: 'LH-' + Date.now(), name: me ? me.name + ' (' + me.id + ')' : 'Kh\u00e1ch truy c\u1eadp', contact: me ? me.email : 'Kh\u00f4ng \u0111\u1ec3 l\u1ea1i', msg: m, at: K.now(), done: false }); K.save(); close(); App.toast('\u0110\u00e3 g\u1eedi l\u1eddi nh\u1eafn. Ban qu\u1ea3n l\u00fd s\u1ebd li\u00ean h\u1ec7 l\u1ea1i v\u1edbi b\u1ea1n.'); } });
 
   // ============ 1. Trang ch\u1ee7 ============
   P['trang-chu'] = {
@@ -204,16 +204,18 @@
     mount: (root) => {
       const st = App.st.login;
       root.querySelectorAll('[data-role]').forEach((b) => b.onclick = () => { st.role = b.dataset.role; st.msg = ''; App.refresh(); });
-      root.querySelector('#lg-help').onclick = () => App.modal({ title: 'H\u1ed7 tr\u1ee3 \u0111\u0103ng nh\u1eadp', body: `<p style="line-height:1.6">Li\u00ean h\u1ec7 Ban qu\u1ea3n l\u00fd k\u00fd t\u00fac x\u00e1 qua hotline <b>${K.db.general.hotline}</b> ho\u1eb7c email <b>${K.db.general.email}</b>.</p>
+      root.querySelector('#lg-help').onclick = () => K.connected ? App.toast('Li\u00ean h\u1ec7 Ban qu\u1ea3n l\u00fd \u0111\u1ec3 \u0111\u01b0\u1ee3c c\u1ea5p t\u00e0i kho\u1ea3n. T\u00e0i kho\u1ea3n d\u00f9ng th\u1eed kh\u00f4ng truy c\u1eadp \u0111\u01b0\u1ee3c d\u1eef li\u1ec7u SQL.') : App.modal({ title: 'H\u1ed7 tr\u1ee3 \u0111\u0103ng nh\u1eadp', body: `<p style="line-height:1.6">Li\u00ean h\u1ec7 Ban qu\u1ea3n l\u00fd k\u00fd t\u00fac x\u00e1 qua hotline <b>${K.db.general.hotline}</b> ho\u1eb7c email <b>${K.db.general.email}</b>.</p>
         <div class="card" style="box-shadow:none;background:var(--blue-50);padding:16px 18px;margin-top:16px"><b style="color:var(--navy)">T\u00e0i kho\u1ea3n d\u00f9ng th\u1eed</b>
         <div class="info-list" style="margin-top:8px"><div>${ic('graduation-cap')}<span>Sinh vi\u00ean: <b>SV260001</b> / <b>12345678</b></span><button class="btn btn-sm btn-red" data-fill="student">D\u00f9ng</button></div>
         <div>${ic('shield-check')}<span>Ban qu\u1ea3n l\u00fd: <b>admin</b> / <b>admin123</b></span><button class="btn btn-sm btn-red" data-fill="admin">D\u00f9ng</button></div></div></div>`,
         onMount: (el, close) => el.querySelectorAll('[data-fill]').forEach((b) => b.onclick = () => { close(); doLogin(b.dataset.fill, b.dataset.fill === 'admin' ? 'admin' : 'SV260001', b.dataset.fill === 'admin' ? 'admin123' : '12345678'); }) });
-      function doLogin(role, id, pw) {
+      async function doLogin(role, id, pw) {
         const err = root.querySelector('#lg-err');
         const fail = (m) => { if (err) { err.textContent = m; err.hidden = false; } };
         if (!id || !pw) return fail('Vui l\u00f2ng nh\u1eadp \u0111\u1ea7y \u0111\u1ee7 t\u00e0i kho\u1ea3n v\u00e0 m\u1eadt kh\u1ea9u.');
-        if (role === 'admin') {
+        if (K.connected) {
+          try { await K.login(role, id, pw); } catch (e) { return fail(e.message); }
+        } else if (role === 'admin') {
           if (!((id === 'admin' || id === 'quanly@dhna.edu.vn') && pw === (K.db.adminPw || 'admin123'))) return fail('T\u00ean \u0111\u0103ng nh\u1eadp ho\u1eb7c m\u1eadt kh\u1ea9u kh\u00f4ng \u0111\u00fang.');
           K.db.session = { role: 'admin', temp: !root.querySelector('#lg-rem').checked };
         } else {
@@ -244,7 +246,7 @@
           <div class="field"><label for="rg-id">M\u00e3 sinh vi\u00ean</label><div class="iwrap">${ic('graduation-cap')}<input id="rg-id" class="input" placeholder="Nh\u1eadp m\u00e3 sinh vi\u00ean"></div></div>
           <div class="field"><label for="rg-mail">Email</label><div class="iwrap">${ic('mail')}<input id="rg-mail" type="email" class="input" placeholder="Nh\u1eadp email c\u1ee7a b\u1ea1n" autocomplete="email"></div></div>
           <div class="field"><label for="rg-phone">S\u1ed1 \u0111i\u1ec7n tho\u1ea1i</label><div class="iwrap">${ic('phone')}<input id="rg-phone" class="input" placeholder="Nh\u1eadp s\u1ed1 \u0111i\u1ec7n tho\u1ea1i" inputmode="tel"></div></div>
-          <div class="field"><label for="rg-pw">M\u1eadt kh\u1ea9u</label><div class="iwrap">${ic('lock-keyhole')}<input id="rg-pw" type="password" class="input" placeholder="Nh\u1eadp m\u1eadt kh\u1ea9u" autocomplete="new-password"><button type="button" class="eye" aria-label="Hi\u1ec7n m\u1eadt kh\u1ea9u">${ic('eye')}</button></div><small class="muted" style="font-size:14.5px">T\u1ed1i thi\u1ec3u 8 k\u00fd t\u1ef1</small></div>
+          <div class="field"><label for="rg-pw">M\u1eadt kh\u1ea9u</label><div class="iwrap">${ic('lock-keyhole')}<input id="rg-pw" type="password" class="input" placeholder="Nh\u1eadp m\u1eadt kh\u1ea9u" autocomplete="new-password"><button type="button" class="eye" aria-label="Hi\u1ec7n m\u1eadt kh\u1ea9u">${ic('eye')}</button></div><small class="muted" style="font-size:14.5px">${K.connected ? 'T\u1ed1i thi\u1ec3u 12 k\u00fd t\u1ef1 tr\u00ean h\u1ec7 th\u1ed1ng d\u1eef li\u1ec7u chung' : 'T\u1ed1i thi\u1ec3u 8 k\u00fd t\u1ef1'}</small></div>
           <div class="field"><label for="rg-pw2">X\u00e1c nh\u1eadn m\u1eadt kh\u1ea9u</label><div class="iwrap">${ic('lock-keyhole')}<input id="rg-pw2" type="password" class="input" placeholder="Nh\u1eadp l\u1ea1i m\u1eadt kh\u1ea9u" autocomplete="new-password"><button type="button" class="eye" aria-label="Hi\u1ec7n m\u1eadt kh\u1ea9u">${ic('eye')}</button></div></div>
         </div>
         <label class="check" style="margin-top:22px;font-size:16.5px"><input type="checkbox" id="rg-agree" style="width:26px;height:26px;border-radius:7px;border-color:#1c3a8e">T\u00f4i \u0111\u1ed3ng \u00fd v\u1edbi <a href="#" id="rg-terms" style="text-decoration:underline">\u0111i\u1ec1u kho\u1ea3n s\u1eed d\u1ee5ng</a></label>
@@ -255,7 +257,7 @@
       <div class="right"><a href="#" class="back-link" data-go="trang-chu">V\u1ec1 trang gi\u1edbi thi\u1ec7u ${ic('arrow-right')}</a></div></div>`,
     mount: (root) => {
       root.querySelector('#rg-terms').onclick = (e) => { e.preventDefault(); App.modal({ title: '\u0110i\u1ec1u kho\u1ea3n s\u1eed d\u1ee5ng', body: `<ol style="line-height:1.8;padding-left:20px;margin:0">${['Th\u00f4ng tin \u0111\u0103ng k\u00fd ph\u1ea3i ch\u00ednh x\u00e1c, tr\u00f9ng kh\u1edbp v\u1edbi h\u1ed3 s\u01a1 sinh vi\u00ean c\u1ee7a nh\u00e0 tr\u01b0\u1eddng.', 'M\u1ed7i sinh vi\u00ean ch\u1ec9 \u0111\u01b0\u1ee3c t\u1ea1o m\u1ed9t t\u00e0i kho\u1ea3n tr\u00ean c\u1ed5ng k\u00fd t\u00fac x\u00e1.', 'B\u1ea1n ch\u1ecbu tr\u00e1ch nhi\u1ec7m b\u1ea3o m\u1eadt m\u1eadt kh\u1ea9u v\u00e0 m\u1ecdi thao t\u00e1c tr\u00ean t\u00e0i kho\u1ea3n c\u1ee7a m\u00ecnh.', ...App.RULES.slice(0, 3)].map((x) => `<li>${x}</li>`).join('')}</ol>`, foot: `<button class="btn btn-red" data-ok>T\u00f4i \u0111\u1ed3ng \u00fd</button>`, onMount: (el, close) => el.querySelector('[data-ok]').onclick = () => { root.querySelector('#rg-agree').checked = true; close(); } }); };
-      root.querySelector('#rg-form').onsubmit = (e) => {
+      root.querySelector('#rg-form').onsubmit = async (e) => {
         e.preventDefault();
         const v = (id) => root.querySelector(id).value.trim();
         const err = root.querySelector('#rg-err');
@@ -269,6 +271,12 @@
         if (pw !== pw2) return fail('M\u1eadt kh\u1ea9u x\u00e1c nh\u1eadn kh\u00f4ng kh\u1edbp.');
         if (!root.querySelector('#rg-agree').checked) return fail('B\u1ea1n c\u1ea7n \u0111\u1ed3ng \u00fd v\u1edbi \u0111i\u1ec1u kho\u1ea3n s\u1eed d\u1ee5ng.');
         if (K.db.students.some((s) => s.id === id || s.email.toLowerCase() === mail.toLowerCase())) return fail('M\u00e3 sinh vi\u00ean ho\u1eb7c email \u0111\u00e3 \u0111\u01b0\u1ee3c \u0111\u0103ng k\u00fd. H\u00e3y \u0111\u0103ng nh\u1eadp.');
+        if (K.connected) {
+          try { await K.register({id, name, email: mail, phone: phone.replace(/\s/g, ''), password: pw}); }
+          catch (e) { return fail(e.message); }
+          App.toast('\u0110\u00e3 t\u1ea1o t\u00e0i kho\u1ea3n. Th\u00f4ng tin sinh vi\u00ean \u0111ang ch\u1edd x\u00e1c minh.');
+          App.go('sv-dang-ky-luu-tru'); return;
+        }
         K.db.students.push({ id, name, email: mail, phone: phone.replace(/\s/g, ''), password: pw, faculty: '', cls: '', course: '2026 \u2013 2030', room: null, bed: null, status: 'moi', avatar: 'av_hoanganh', emergency: { name: '', relation: '', phone: '' } });
         K.db.session = { role: 'student', id };
         K.save();
@@ -338,6 +346,7 @@
       App.bindPubNav(root);
       root.querySelectorAll('[data-scr]').forEach((b) => b.onclick = () => {
         const s = SCREENS.find((x) => x[0] === +b.dataset.scr);
+        if (K.connected) { App.go(s[2]); return; }
         if (s[3] === 'student') K.db.session = { role: 'student', id: 'SV260001' };
         if (s[3] === 'admin') K.db.session = { role: 'admin' };
         if (s[0] === 4) App.st['detail-B204'] = null;

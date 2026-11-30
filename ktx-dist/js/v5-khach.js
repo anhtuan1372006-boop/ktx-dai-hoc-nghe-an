@@ -120,7 +120,7 @@
           <div class="h13-cta"><a href="#" class="h13-btn h13-red" data-go="phong-o">${mk('ic-btn-bed', 'm13-bed')}<span class="t13">Kh\u00e1m ph\u00e1 ph\u00f2ng \u1edf</span>${mk('ic-btn-arrow', 'm13-arrow')}</a><a href="#" class="h13-btn h13-line" data-go="${App.portalGo()}">${mk('ic-user', 'm13-user')}<span class="t13">${s && s.role === 'admin' ? 'Trang qu\u1ea3n l\u00fd' : 'C\u1ed5ng sinh vi\u00ean'}</span></a></div>
         </div></div></section>
       <section class="s13" aria-label="K\u00fd t\u00fac x\u00e1 trong s\u1ed1 li\u1ec7u"><div class="s13-in">
-        ${[['ic-building', b2(K.khus().length), 'T\u1ea7ng nh\u00e0'], ['ic-bed', b2(K.db.rooms.length), 'Ph\u00f2ng \u1edf'], ['ic-users', b2(K.db.students.filter((x) => x.status === 'dang-o').length), 'Sinh vi\u00ean'], ['ic-bed-check', b2(K.db.rooms.reduce((n, r) => n + K.freeBeds(r.code), 0)), 'Ch\u1ed7 tr\u1ed1ng'], ['ic-database', '', 'S\u1ed1 li\u1ec7u th\u1ef1c t\u1ebf']].map(([i, n, t], k) => `<div class="s13-it s13-${k + 1}">${mk(i, 's13-ic')}${n ? `<b class="t13">${n}</b>` : ''}<span class="t13">${t}</span></div>`).join('')}
+        ${[['ic-building', b2(K.khus().length), 'T\u1ea7ng nh\u00e0'], ['ic-bed', b2(K.db.rooms.length), 'Ph\u00f2ng \u1edf'], ['ic-users', b2(K.db.session?.role !== 'admin' && K.db.publicStats ? K.db.publicStats.residents : K.db.students.filter((x) => x.status === 'dang-o').length), 'Sinh vi\u00ean'], ['ic-bed-check', b2(K.db.rooms.reduce((n, r) => n + K.freeBeds(r.code), 0)), 'Ch\u1ed7 tr\u1ed1ng'], ['ic-database', '', 'S\u1ed1 li\u1ec7u th\u1ef1c t\u1ebf']].map(([i, n, t], k) => `<div class="s13-it s13-${k + 1}">${mk(i, 's13-ic')}${n ? `<b class="t13">${n}</b>` : ''}<span class="t13">${t}</span></div>`).join('')}
       </div></section>
       <div class="home-flow">
         <section class="hs">${head('01', 'H\u1ec7 th\u1ed1ng k\u00fd t\u00fac x\u00e1 tr\u01b0\u1eddng \u0110\u1ea1i h\u1ecdc Ngh\u1ec7 An', 'T\u00ecm ph\u00f2ng, \u0111\u0103ng k\u00fd l\u01b0u tr\u00fa, tra c\u1ee9u h\u1ed3 s\u01a1, theo d\u00f5i h\u00f3a \u0111\u01a1n v\u00e0 g\u1eedi y\u00eau c\u1ea7u s\u1eeda ch\u1eefa tr\u00ean c\u1ed5ng sinh vi\u00ean.', ['Xem t\u1ea5t c\u1ea3 ph\u00f2ng \u1edf', 'phong-o'])}
@@ -214,11 +214,16 @@
     },
     mount: (root) => {
       const f = root.querySelector('#hc-form');
-      f.onsubmit = (e) => {
+      f.onsubmit = async (e) => {
         e.preventDefault(); const v = (id) => f.querySelector(id).value.trim(); const err = f.querySelector('#hc-err'); const fail = (m) => { err.textContent = m; err.hidden = false; };
         if (!v('#hc-name')) return fail('Vui l\u00f2ng nh\u1eadp h\u1ecd v\u00e0 t\u00ean.');
         if (!/^\S+@\S+\.\S+$/.test(v('#hc-contact')) && !/^0\d{9}$/.test(v('#hc-contact').replace(/\s/g, ''))) return fail('Nh\u1eadp email h\u1ee3p l\u1ec7 ho\u1eb7c s\u1ed1 \u0111i\u1ec7n tho\u1ea1i 10 ch\u1eef s\u1ed1.');
         if (v('#hc-msg').length < 10) return fail('N\u1ed9i dung c\u1ea7n t\u1ed1i thi\u1ec3u 10 k\u00fd t\u1ef1.');
+        if (K.connected) {
+          try { await K.sendContact({name:v('#hc-name'),contact:v('#hc-contact'),msg:v('#hc-msg')}); }
+          catch (e) { return fail(e.message); }
+          f.reset(); err.hidden = true; App.toast('\u0110\u00e3 g\u1eedi c\u00e2u h\u1ecfi \u0111\u1ebfn Ban qu\u1ea3n l\u00fd.'); return;
+        }
         K.db.contacts.unshift({ id: 'LH-' + Date.now(), name: v('#hc-name'), contact: v('#hc-contact'), topic: v('#hc-topic'), msg: v('#hc-msg'), at: K.now(), done: false });
         K.save(); f.reset(); err.hidden = true; App.toast('\u0110\u00e3 g\u1eedi c\u00e2u h\u1ecfi. Ban qu\u1ea3n l\u00fd s\u1ebd li\u00ean h\u1ec7 l\u1ea1i v\u1edbi b\u1ea1n s\u1edbm.');
       };

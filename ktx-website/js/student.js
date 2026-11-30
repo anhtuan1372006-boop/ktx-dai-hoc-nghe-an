@@ -736,6 +736,7 @@
       root.querySelectorAll('[data-fb]').forEach((b) => b.onclick = () => showFb(K.db.feedback.find((f) => f.id === b.dataset.fb)));
       root.querySelector('#sp-all').onclick = () => App.modal({ title: 'Lịch sử phản ánh', wide: true, body: `<div class="tbl-wrap"><table class="tbl hover"><thead><tr><th>Ngày gửi</th><th>Loại</th><th>Chủ đề</th><th>Trạng thái</th></tr></thead><tbody>${K.db.feedback.filter((f) => f.student === K.db.session.id).map((f) => `<tr data-fb2="${f.id}"><td>${f.date}</td><td>${f.type}</td><td>${esc(f.title)}</td><td>${f.status === 'da-phan-hoi' ? badge('Đã phản hồi', 'green', { sm: true }) : badge('Đang tiếp nhận', 'orange', { sm: true })}</td></tr>`).join('')}</tbody></table></div>`, onMount: (el, close) => el.querySelectorAll('[data-fb2]').forEach((tr) => tr.onclick = () => { close(); showFb(K.db.feedback.find((f) => f.id === tr.dataset.fb2)); }) });
       root.querySelector('#sp-chat').onclick = () => {
+        if (K.connected && K.openSharedChat) return K.openSharedChat();
         const sid = K.db.session.id; K.db.chats = K.db.chats || {}; const msgs = K.db.chats[sid] = K.db.chats[sid] || [{ me: false, t: 'Xin chào! Ban quản lý KTX có thể hỗ trợ gì cho bạn?', d: K.now() }];
         const render = (el) => { const box = el.querySelector('#cbox'); box.innerHTML = msgs.map((m) => `<div style="display:flex;justify-content:${m.me ? 'flex-end' : 'flex-start'}"><div style="max-width:78%;background:${m.me ? 'var(--red)' : '#eef3f9'};color:${m.me ? '#fff' : 'var(--ink)'};padding:10px 14px;border-radius:14px;font-size:14.5px">${esc(m.t)}</div></div>`).join(''); box.scrollTop = 1e6; };
         App.modal({ title: 'Trao đổi với ban quản lý', body: `<div id="cbox" style="height:300px;overflow:auto;display:flex;flex-direction:column;gap:8px;padding:4px"></div><p class="muted small" style="margin-top:8px">Cán bộ trực phản hồi trong giờ hành chính (7:30 – 17:00). Câu trả lời sẽ hiện tại đây.</p><form id="cf" class="row" style="margin-top:8px"><input id="ci" class="input" placeholder="Nhập tin nhắn..." style="flex:1"><button class="btn btn-red">${ic('send')}</button></form>`,
@@ -868,9 +869,14 @@
         };
       }
       const pf = root.querySelector('#pw-f');
-      if (pf) pf.onsubmit = (e) => {
+      if (pf) pf.onsubmit = async (e) => {
         e.preventDefault(); const err = pf.querySelector('#pw-err'); const fail = (m) => { err.textContent = m; err.hidden = false; };
         const o = pf.querySelector('#pw-o').value, n = pf.querySelector('#pw-n').value, n2 = pf.querySelector('#pw-n2').value;
+        if (K.connected) {
+          if (n !== n2) return fail('Mật khẩu nhập lại không khớp.');
+          try { await K.changePassword(o, n); } catch (e) { return fail(e.message); }
+          App.toast('Đã cập nhật mật khẩu trên máy chủ.'); App.refresh(); return;
+        }
         if (o !== u.password) return fail('Mật khẩu hiện tại không đúng.');
         if (n.length < 8) return fail('Mật khẩu mới cần tối thiểu 8 ký tự.');
         if (n !== n2) return fail('Mật khẩu nhập lại không khớp.');

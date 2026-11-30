@@ -35,6 +35,8 @@ os.makedirs(os.path.join(dist, 'js'))
 os.makedirs(os.path.join(dist, 'css'))
 shutil.copytree(os.path.join(d, 'assets'), os.path.join(dist, 'assets'))
 shutil.copy2(os.path.join(d, 'sitemap.xml'), os.path.join(dist, 'sitemap.xml'))
+if os.path.exists(os.path.join(d, 'api-endpoint.json')):
+    shutil.copy2(os.path.join(d, 'api-endpoint.json'), os.path.join(dist, 'api-endpoint.json'))
 for f in os.listdir(os.path.join(d, 'js')):
     src = open(os.path.join(d, 'js', f), encoding='utf8').read()
     open(os.path.join(dist, 'js', f), 'w', encoding='ascii').write(esc_js(src))
