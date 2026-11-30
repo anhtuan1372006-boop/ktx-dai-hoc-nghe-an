@@ -216,7 +216,7 @@
     }));
     m.querySelectorAll('[data-logout]').forEach((b) => b.onclick = () => App.logout());
     const ar = m.querySelector('[data-allread]'); if (ar) ar.onclick = () => { App.myNotes().forEach((n) => n.read = true); K.save(); App.refresh(); App.toast('Đã đánh dấu tất cả là đã đọc'); };
-    const rs = m.querySelector('[data-reset]'); if (rs) rs.onclick = () => App.confirm('Khôi phục dữ liệu mẫu', 'Mọi thay đổi bạn đã thực hiện trên trình duyệt này sẽ bị xóa và hệ thống trở về dữ liệu mẫu ban đầu.', 'Khôi phục', () => { const s = K.db.session; K.reset(); K.db.session = s; K.save(); App.refresh(); App.toast('Đã khôi phục dữ liệu mẫu'); }, true);
+    const rs = m.querySelector('[data-reset]'); if (rs && K.connected) rs.remove(); if (rs && !K.connected) rs.onclick = () => App.confirm('Khôi phục dữ liệu mẫu', 'Mọi thay đổi bạn đã thực hiện trên trình duyệt này sẽ bị xóa và hệ thống trở về dữ liệu mẫu ban đầu.', 'Khôi phục', () => { const s = K.db.session; K.reset(); K.db.session = s; K.save(); App.refresh(); App.toast('Đã khôi phục dữ liệu mẫu'); }, true);
     const off = (e) => { if (!m.contains(e.target)) { m.remove(); document.removeEventListener('click', off); } };
     setTimeout(() => document.addEventListener('click', off), 0);
   };
@@ -320,7 +320,7 @@
 
   App.boot = () => {
     const tok = () => { try { return decodeURIComponent(location.hash.slice(1)); } catch (e) { return location.hash.slice(1); } };
-    try { const as = new URLSearchParams(location.search).get('as'); if (as === 'student') { K.db.session = { role: 'student', id: 'SV260001' }; } else if (as === 'admin') { K.db.session = { role: 'admin' }; } } catch (e) { /* no query */ }
+    try { const as = K.connected ? null : new URLSearchParams(location.search).get('as'); if (as === 'student') { K.db.session = { role: 'student', id: 'SV260001' }; } else if (as === 'admin') { K.db.session = { role: 'admin' }; } } catch (e) { /* no query */ }
     const start = () => { App.render(tok() || 'trang-chu'); if (tok()) { try { if (tok() !== App.route) history.replaceState(null, '', '#' + App.route); } catch (e) { /* sandbox */ } } };
     const fixUrl = () => { try { if (tok() !== App.route) history.replaceState(history.state, '', '#' + App.route); } catch (e) { /* sandbox */ } };
     const back = () => { const t = tok() || 'trang-chu'; if (t === App.route) return; App.render(t); fixUrl(); const y = (history.state && history.state.y) || 0; requestAnimationFrame(() => window.scrollTo(0, y)); };

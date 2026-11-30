@@ -736,6 +736,7 @@
       root.querySelectorAll('[data-fb]').forEach((b) => b.onclick = () => showFb(K.db.feedback.find((f) => f.id === b.dataset.fb)));
       root.querySelector('#sp-all').onclick = () => App.modal({ title: 'L\u1ecbch s\u1eed ph\u1ea3n \u00e1nh', wide: true, body: `<div class="tbl-wrap"><table class="tbl hover"><thead><tr><th>Ng\u00e0y g\u1eedi</th><th>Lo\u1ea1i</th><th>Ch\u1ee7 \u0111\u1ec1</th><th>Tr\u1ea1ng th\u00e1i</th></tr></thead><tbody>${K.db.feedback.filter((f) => f.student === K.db.session.id).map((f) => `<tr data-fb2="${f.id}"><td>${f.date}</td><td>${f.type}</td><td>${esc(f.title)}</td><td>${f.status === 'da-phan-hoi' ? badge('\u0110\u00e3 ph\u1ea3n h\u1ed3i', 'green', { sm: true }) : badge('\u0110ang ti\u1ebfp nh\u1eadn', 'orange', { sm: true })}</td></tr>`).join('')}</tbody></table></div>`, onMount: (el, close) => el.querySelectorAll('[data-fb2]').forEach((tr) => tr.onclick = () => { close(); showFb(K.db.feedback.find((f) => f.id === tr.dataset.fb2)); }) });
       root.querySelector('#sp-chat').onclick = () => {
+        if (K.connected && K.openSharedChat) return K.openSharedChat();
         const sid = K.db.session.id; K.db.chats = K.db.chats || {}; const msgs = K.db.chats[sid] = K.db.chats[sid] || [{ me: false, t: 'Xin ch\u00e0o! Ban qu\u1ea3n l\u00fd KTX c\u00f3 th\u1ec3 h\u1ed7 tr\u1ee3 g\u00ec cho b\u1ea1n?', d: K.now() }];
         const render = (el) => { const box = el.querySelector('#cbox'); box.innerHTML = msgs.map((m) => `<div style="display:flex;justify-content:${m.me ? 'flex-end' : 'flex-start'}"><div style="max-width:78%;background:${m.me ? 'var(--red)' : '#eef3f9'};color:${m.me ? '#fff' : 'var(--ink)'};padding:10px 14px;border-radius:14px;font-size:14.5px">${esc(m.t)}</div></div>`).join(''); box.scrollTop = 1e6; };
         App.modal({ title: 'Trao \u0111\u1ed5i v\u1edbi ban qu\u1ea3n l\u00fd', body: `<div id="cbox" style="height:300px;overflow:auto;display:flex;flex-direction:column;gap:8px;padding:4px"></div><p class="muted small" style="margin-top:8px">C\u00e1n b\u1ed9 tr\u1ef1c ph\u1ea3n h\u1ed3i trong gi\u1edd h\u00e0nh ch\u00ednh (7:30 \u2013 17:00). C\u00e2u tr\u1ea3 l\u1eddi s\u1ebd hi\u1ec7n t\u1ea1i \u0111\u00e2y.</p><form id="cf" class="row" style="margin-top:8px"><input id="ci" class="input" placeholder="Nh\u1eadp tin nh\u1eafn..." style="flex:1"><button class="btn btn-red">${ic('send')}</button></form>`,
@@ -868,9 +869,14 @@
         };
       }
       const pf = root.querySelector('#pw-f');
-      if (pf) pf.onsubmit = (e) => {
+      if (pf) pf.onsubmit = async (e) => {
         e.preventDefault(); const err = pf.querySelector('#pw-err'); const fail = (m) => { err.textContent = m; err.hidden = false; };
         const o = pf.querySelector('#pw-o').value, n = pf.querySelector('#pw-n').value, n2 = pf.querySelector('#pw-n2').value;
+        if (K.connected) {
+          if (n !== n2) return fail('M\u1eadt kh\u1ea9u nh\u1eadp l\u1ea1i kh\u00f4ng kh\u1edbp.');
+          try { await K.changePassword(o, n); } catch (e) { return fail(e.message); }
+          App.toast('\u0110\u00e3 c\u1eadp nh\u1eadt m\u1eadt kh\u1ea9u tr\u00ean m\u00e1y ch\u1ee7.'); App.refresh(); return;
+        }
         if (o !== u.password) return fail('M\u1eadt kh\u1ea9u hi\u1ec7n t\u1ea1i kh\u00f4ng \u0111\u00fang.');
         if (n.length < 8) return fail('M\u1eadt kh\u1ea9u m\u1edbi c\u1ea7n t\u1ed1i thi\u1ec3u 8 k\u00fd t\u1ef1.');
         if (n !== n2) return fail('M\u1eadt kh\u1ea9u nh\u1eadp l\u1ea1i kh\u00f4ng kh\u1edbp.');

@@ -2,3 +2,7 @@ __pycache__/
 *.pyc
 Thumbs.db
 .DS_Store
+server/.venv/
+server/.runtime/
+server/.env
+*.bak
