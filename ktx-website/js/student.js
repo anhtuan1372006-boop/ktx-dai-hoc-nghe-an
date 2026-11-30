@@ -817,11 +817,12 @@
           <div style="display:grid;grid-template-columns:190px 1fr;gap:20px" class="resp-1"><div style="text-align:center"><div style="position:relative;width:165px;margin:0 auto">${im(u.big || 'av_tuananh_big', 'av', '')}<label style="position:absolute;right:4px;bottom:4px;width:44px;height:44px;border-radius:50%;background:var(--blue);color:#fff;display:grid;place-items:center;border:3px solid #fff;cursor:pointer">${ic('camera')}<input type="file" accept="image/*" id="ac-photo" style="position:absolute;inset:0;opacity:0;cursor:pointer"></label></div><label class="btn btn-soft" style="margin-top:14px;width:162px;position:relative;color:var(--navy)">${ic('camera')}Đổi ảnh<input type="file" accept="image/*" id="ac-photo2" style="position:absolute;inset:0;opacity:0;cursor:pointer"></label></div>
             <div class="grid" style="grid-template-columns:1fr 1fr;gap:16px 22px">
               <div class="field"><label>Mã sinh viên</label><input class="input ro" readonly value="${u.id}" style="background:#eef1f5;color:var(--muted)"></div>
-              <div class="field"><label for="ac-name">Họ và tên <span class="req">*</span></label><input id="ac-name" class="input" value="${esc(u.name)}"></div>
-              <div class="field"><label for="ac-fac">Khoa <span class="req">*</span></label>${sel('ac-fac', ['Công nghệ thông tin', 'Kinh tế', 'Ngoại ngữ', 'Sư phạm', 'Điện – Điện tử', 'Xây dựng'], u.faculty)}</div>
-              <div class="field"><label for="ac-cls">Lớp <span class="req">*</span></label>${sel('ac-cls', ['CNTT K26', 'CNTT K25', 'KT K26', 'NN K26', 'SP K25', 'ĐĐT K26', 'XD K26'], u.cls)}</div>
+              <div class="field"><label for="ac-name">Họ và tên</label><input id="ac-name" class="input ro" readonly value="${esc(u.name)}" style="background:#eef1f5"></div>
+              <div class="field"><label for="ac-fac">Khoa</label><input id="ac-fac" class="input ro" readonly value="${esc(u.faculty || 'Chưa cập nhật')}" style="background:#eef1f5"></div>
+              <div class="field"><label for="ac-cls">Lớp</label><input id="ac-cls" class="input ro" readonly value="${esc(u.cls || 'Chưa cập nhật')}" style="background:#eef1f5"></div>
               <div class="field"><label>Email <span class="req">*</span></label><input class="input ro" readonly value="${esc(u.email)}" style="background:#eef1f5"></div>
-              <div class="field"><label>Số điện thoại <span class="req">*</span></label><input class="input ro" readonly value="${esc(u.phone)}" placeholder="Chưa cập nhật" style="background:#eef1f5"></div></div></div>
+              <div class="field"><label>Số điện thoại <span class="req">*</span></label><input class="input ro" readonly value="${esc(u.phone)}" placeholder="Chưa cập nhật" style="background:#eef1f5"></div>
+              <p class="muted small" style="grid-column:1/-1;display:flex;gap:8px;align-items:flex-start">${ic('shield-check')}<span>Họ tên, mã sinh viên, khoa, lớp lấy từ danh sách của trường nên không sửa tại đây. Nếu sai, hãy gửi yêu cầu điều chỉnh tới Phòng Đào tạo qua mục Hỗ trợ.</span></p></div></div>
           <hr class="hr" style="margin:22px 0 16px">
           <h2 style="font-size:21px;display:flex;align-items:center;gap:14px"><i style="width:5px;height:28px;border-radius:3px;background:var(--blue);display:inline-block"></i>Liên hệ khẩn cấp</h2><p class="muted small" style="margin:4px 0 14px 20px">Thông tin này sẽ được sử dụng khi cần liên hệ trong các trường hợp khẩn cấp.</p>
           <div class="grid g3" style="gap:20px"><div class="field"><label for="ac-en">Họ và tên <span class="req">*</span></label><input id="ac-en" class="input" placeholder="Nhập họ và tên người liên hệ" value="${esc(u.emergency.name)}"></div><div class="field"><label for="ac-er">Mối quan hệ <span class="req">*</span></label>${sel('ac-er', [['', 'Chọn mối quan hệ'], 'Bố', 'Mẹ', 'Anh/Chị/Em', 'Người giám hộ', 'Khác'], u.emergency.relation)}</div><div class="field"><label for="ac-ep">Số điện thoại <span class="req">*</span></label><input id="ac-ep" class="input" placeholder="Nhập số điện thoại" value="${esc(u.emergency.phone)}" inputmode="tel"></div></div>
@@ -834,6 +835,8 @@
           <hr class="hr" style="margin:24px 0"><h2 style="font-size:22px">Phiên đăng nhập</h2><div class="tbl-wrap" style="margin-top:12px"><table class="tbl"><thead><tr><th>Thiết bị</th><th>Vị trí</th><th>Lần cuối</th><th></th></tr></thead><tbody>${(K.db.sessions || [{ id: 1, d: 'Trình duyệt hiện tại', loc: 'Vinh, Nghệ An', t: 'Đang hoạt động', cur: true }, { id: 2, d: 'iPhone 13 · Safari', loc: 'Vinh, Nghệ An', t: '14/10/2026 21:10' }, { id: 3, d: 'Laptop · Chrome', loc: 'Hà Nội', t: '02/10/2026 08:45' }]).map((s) => `<tr><td><span class="row">${ic(s.d.includes('iPhone') ? 'smartphone' : 'monitor')}${s.d}</span></td><td>${s.loc}</td><td>${s.cur ? badge('Đang hoạt động', 'green', { dot: true, sm: true }) : s.t}</td><td>${s.cur ? '' : `<button class="btn btn-sm btn-outline-red" data-sess="${s.id}">Đăng xuất</button>`}</td></tr>`).join('')}</tbody></table></div></div>`;
       else main = `<div class="card pad" style="padding:22px 24px"><div class="card-h"><h2 style="font-size:22px">Giấy tờ của tôi</h2><label class="btn btn-red" style="position:relative">${ic('upload')}Tải lên giấy tờ<input type="file" id="doc-up" accept=".pdf,.jpg,.jpeg,.png" style="position:absolute;inset:0;opacity:0;cursor:pointer"></label></div>
           <div class="tbl-wrap"><table class="tbl"><thead><tr><th>Loại giấy tờ</th><th>Tệp</th><th>Ngày cập nhật</th><th>Trạng thái</th></tr></thead><tbody>${(u.docs || [{ n: 'Giấy xác nhận sinh viên', f: 'xac_nhan_sv.pdf', d: '12/09/2026', ok: true }, { n: 'CCCD (bản sao)', f: 'cccd.jpg', d: '12/09/2026', ok: true }, { n: 'Ảnh thẻ 3x4', f: 'anh_the.png', d: '12/09/2026', ok: true }, { n: 'Đơn đăng ký lưu trú', f: 'don_dang_ky.pdf', d: '12/09/2026', ok: true }]).map((d) => `<tr><td>${esc(d.n)}</td><td><span class="row" style="color:var(--red)">${ic('file-text')}<span style="color:var(--blue)">${esc(d.f)}</span></span></td><td>${d.d}</td><td>${d.ok ? badge('Đã duyệt', 'green', { icon: 'circle-check', sm: true }) : badge('Chờ duyệt', 'orange', { sm: true })}</td></tr>`).join('')}</tbody></table></div></div>`;
+      if(K.connected && st.tab==='security') main=`<div class="card pad"><h2>Đổi mật khẩu</h2><p style="margin:12px 0">Phiên đăng nhập có thời hạn 12 giờ. Đổi mật khẩu sẽ thu hồi các phiên đăng nhập trước.</p><form id="pw-f" class="grid" style="gap:16px;max-width:480px"><div class="field"><label for="pw-o">Mật khẩu hiện tại</label><input id="pw-o" class="input" type="password" autocomplete="current-password" required></div><div class="field"><label for="pw-n">Mật khẩu mới (12–128 ký tự)</label><input id="pw-n" class="input" type="password" autocomplete="new-password" minlength="12" maxlength="128" required></div><div class="field"><label for="pw-n2">Nhập lại mật khẩu mới</label><input id="pw-n2" class="input" type="password" autocomplete="new-password" required></div><p class="err" id="pw-err" hidden></p><button class="btn btn-red">Cập nhật mật khẩu</button></form></div>`;
+      if(K.connected && st.tab==='docs') main=`<div class="card pad"><h2>Giấy tờ của tôi</h2><p style="margin:16px 0">Tải lên và xem các tệp hồ sơ của bạn trong cơ sở dữ liệu chung.</p><button class="btn btn-red" data-go="sv-tep">Mở tệp hồ sơ</button></div>`;
       return shell(o, `${App.phead({ art: 'banner_account', h: 170, crumb: [['Trang chủ', 'sv-tong-quan'], 'Tài khoản'], title: 'Tài khoản của tôi', desc: 'Quản lý thông tin cá nhân, bảo mật và giấy tờ của bạn.' })}
         <div class="card" style="display:inline-flex;gap:4px;padding:10px 12px;align-self:flex-start;margin-top:-10px">${[['profile', 'Hồ sơ cá nhân', 'user-round'], ['security', 'Bảo mật', 'shield'], ['docs', 'Giấy tờ', 'file-text']].map(([k, t, i]) => `<button class="pill ${st.tab === k ? 'on' : ''}" data-tab="${k}" style="border:0;height:42px;font-size:16px;${st.tab === k ? '' : 'background:transparent'}">${ic(i)}${t}</button>`).join('')}</div>
         <div class="grid resp-1" style="grid-template-columns:1fr 470px;gap:18px;align-items:start">${main}
@@ -860,27 +863,26 @@
         f.onsubmit = (e) => {
           e.preventDefault();
           const err = f.querySelector('#ac-err'); const fail = (m) => { err.textContent = m; err.hidden = false; };
-          const name = f.querySelector('#ac-name').value.trim(); const en = f.querySelector('#ac-en').value.trim(); const er = f.querySelector('#ac-er').value; const ep = f.querySelector('#ac-ep').value.trim();
-          if (!name) return fail('Họ và tên không được để trống.');
+          const en = f.querySelector('#ac-en').value.trim(); const er = f.querySelector('#ac-er').value; const ep = f.querySelector('#ac-ep').value.trim();
           if (!en || !er || !ep) return fail('Vui lòng điền đủ thông tin liên hệ khẩn cấp.');
           if (!/^0\d{9}$/.test(ep.replace(/\s/g, ''))) return fail('Số điện thoại liên hệ khẩn cấp gồm 10 chữ số.');
-          u.name = name; u.faculty = f.querySelector('#ac-fac').value; u.cls = f.querySelector('#ac-cls').value; u.emergency = { name: en, relation: er, phone: ep };
+          u.emergency = { name: en, relation: er, phone: ep };
           K.save(); App.toast('Đã lưu thay đổi'); App.refresh();
         };
       }
       const pf = root.querySelector('#pw-f');
       if (pf) pf.onsubmit = async (e) => {
         e.preventDefault(); const err = pf.querySelector('#pw-err'); const fail = (m) => { err.textContent = m; err.hidden = false; };
+        const btn = pf.querySelector('button.btn-red'); if (btn.disabled) return;
         const o = pf.querySelector('#pw-o').value, n = pf.querySelector('#pw-n').value, n2 = pf.querySelector('#pw-n2').value;
-        if (K.connected) {
-          if (n !== n2) return fail('Mật khẩu nhập lại không khớp.');
-          try { await K.changePassword(o, n); } catch (e) { return fail(e.message); }
-          App.toast('Đã cập nhật mật khẩu trên máy chủ.'); App.refresh(); return;
-        }
-        if (o !== u.password) return fail('Mật khẩu hiện tại không đúng.');
-        if (n.length < 8) return fail('Mật khẩu mới cần tối thiểu 8 ký tự.');
+        if (!o) return fail('Nhập mật khẩu hiện tại.');
         if (n !== n2) return fail('Mật khẩu nhập lại không khớp.');
-        u.password = n; K.save(); App.toast('Đã cập nhật mật khẩu'); App.refresh();
+        if(K.connected){btn.disabled=true;try{await K.changePassword(o,n);App.toast('Đã cập nhật mật khẩu trên máy chủ.');App.refresh();}catch(ex){fail(ex.message);}finally{btn.disabled=false;}return;}
+        err.hidden = true; btn.disabled = true;
+        let r; try { r = await App.XM.changePassword(u.id, o, n); } catch (ex) { r = { ok: false, message: 'Không đổi được mật khẩu: ' + ex.message }; } finally { btn.disabled = false; }
+        if (!r.ok) return fail(r.message);
+        K.db.session = Object.assign({}, K.db.session, { authVer: r.authVer }); K.save();
+        App.toast('Đã cập nhật mật khẩu'); App.refresh();
       };
       root.querySelectorAll('[data-sess]').forEach((b) => b.onclick = () => { K.db.sessions = (K.db.sessions || [{ id: 1, d: 'Trình duyệt hiện tại', loc: 'Vinh, Nghệ An', t: 'Đang hoạt động', cur: true }, { id: 2, d: 'iPhone 13 · Safari', loc: 'Vinh, Nghệ An', t: '14/10/2026 21:10' }, { id: 3, d: 'Laptop · Chrome', loc: 'Hà Nội', t: '02/10/2026 08:45' }]).filter((s) => String(s.id) !== b.dataset.sess); K.save(); App.toast('Đã đăng xuất thiết bị'); App.refresh(); });
       const up = root.querySelector('#doc-up');

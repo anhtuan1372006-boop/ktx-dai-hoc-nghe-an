@@ -320,7 +320,7 @@
 
   App.boot = () => {
     const tok = () => { try { return decodeURIComponent(location.hash.slice(1)); } catch (e) { return location.hash.slice(1); } };
-    try { const as = K.connected ? null : new URLSearchParams(location.search).get('as'); if (as === 'student') { K.db.session = { role: 'student', id: 'SV260001' }; } else if (as === 'admin') { K.db.session = { role: 'admin' }; } } catch (e) { /* no query */ }
+    // kh\u00f4ng c\u00f2n c\u1eeda sau ?as=admin / ?as=student: m\u1ecdi quy\u1ec1n ph\u1ea3i qua \u0111\u0103ng nh\u1eadp
     const start = () => { App.render(tok() || 'trang-chu'); if (tok()) { try { if (tok() !== App.route) history.replaceState(null, '', '#' + App.route); } catch (e) { /* sandbox */ } } };
     const fixUrl = () => { try { if (tok() !== App.route) history.replaceState(history.state, '', '#' + App.route); } catch (e) { /* sandbox */ } };
     const back = () => { const t = tok() || 'trang-chu'; if (t === App.route) return; App.render(t); fixUrl(); const y = (history.state && history.state.y) || 0; requestAnimationFrame(() => window.scrollTo(0, y)); };

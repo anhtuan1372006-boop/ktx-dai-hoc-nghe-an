@@ -10,6 +10,7 @@ Website quản lý ký túc xá cho một tòa nhà 4 tầng, gồm 35 màn hìn
 Trang được phục vụ từ nhánh `gh-pages`, chứa nội dung thư mục `ktx-dist/`, thêm `.nojekyll` và giữ tệp địa chỉ API đang chạy bằng `python tools/publish_pages.py --site`.
 
 - **Trang công khai (giao diện khách):** trang chủ mới theo ảnh `BỔ SUNG CHỨC NĂNG/Giao diện khách - trang chủ.webp` (loại phòng, phòng sẵn sàng, đời sống KTX, album khoảnh khắc, câu hỏi thường gặp), tiện ích, sự kiện (sinh viên đăng ký tham gia), hướng dẫn & hỏi đáp (gửi câu hỏi cho Ban quản lý), tra cứu hồ sơ không cần đăng nhập, tìm phòng, chi tiết phòng và chọn giường, đăng nhập, đăng ký, quên mật khẩu.
+- **v15 – Xác minh sinh viên, chống hồ sơ ảo và mạo danh (`js/v15-xacminh-core.js`, `js/v15-xacminh.js`, `css/v15.css`):** bỏ form tự khai họ tên, email để tạo tài khoản. Sinh viên chỉ kích hoạt tài khoản đã có trong danh sách của trường, bằng mã gửi tới email trường hoặc số điện thoại trong hồ sơ. Đăng ký phòng trực tuyến chỉ là giữ chỗ; quyền cư trú chỉ kích hoạt khi cán bộ đối chiếu CCCD gắn chip với người thật. Ban quản lý có trang **Xác minh**. Xem mục [Xác minh sinh viên](#xác-minh-sinh-viên-và-chống-giả-mạo-v15).
 - **v14 – Logo NAU, dữ liệu mẫu và dịch vụ KTX (`css/v14.css`, `js/v14-dichvu.js`, `assets/brand/`):**
   - Toàn bộ logo (đầu trang, thanh bên, chân trang, hóa đơn, bản in, trang 404, biểu tượng tab) dùng logo Trường Đại học Nghệ An từ `Logo NAU.png`, tách nền trong suốt bằng `python tools/brand_logo.py "Logo NAU.png" ktx-website/assets`; giao diện tối dùng bản màu sáng `nau-mark-light.png`.
   - Mỗi giường đang có người ở có một hồ sơ sinh viên mẫu (384 sinh viên: họ tên, mã SV, khoa, lớp, khóa, hợp đồng, hóa đơn tháng 9 – 10), nên danh sách, thống kê, công nợ và đối soát khớp nhau; bỏ các số cộng thêm cố định trên bảng điều khiển. Dải số liệu trang chủ lấy trực tiếp từ dữ liệu. Dữ liệu đổi phiên bản (`v: 6`) nên trình duyệt cũ tự nạp lại dữ liệu mẫu.
@@ -44,6 +45,47 @@ Tài khoản quản lý SQL là `admin`, mật khẩu ngẫu nhiên nằm riêng
 |---|---|---|
 | Sinh viên | `SV260001` | `12345678` |
 | Ban quản lý | `admin` | `admin123` |
+
+Mật khẩu dùng thử chỉ được lưu dưới dạng băm. Để thử luồng kích hoạt tài khoản mới, xem bảng mã sinh viên thử ở mục dưới.
+
+## Xác minh sinh viên và chống giả mạo (v15 mô phỏng)
+
+Phần dưới mô tả bản minh họa localStorage khi tắt API. **Bản SQL đang chạy** dùng danh sách trường do quản lý nhập, ghi nhận đối chiếu thủ công và cấp mật khẩu tạm; chặn tự khai danh tính và chưa gửi email/SMS thật. Xem [luồng SQL thực tế](server/README.md). Các chức năng mô phỏng v15 không xử lý dữ liệu SQL.
+
+Nguyên tắc: **người dùng không tự khai danh tính**. Danh tính đến từ danh sách do nhà trường cung cấp. Website chỉ cần chặn bớt hồ sơ rác; người thật được kiểm tra ở bước nhận phòng.
+
+| Bước | Sinh viên | Hệ thống / Ban quản lý |
+|---|---|---|
+| 1. Danh sách chuẩn | — | Nhập tệp CSV của Phòng Đào tạo (Xác minh › Danh sách chuẩn). Tệp còn lỗi thì không nhập; thay đổi quan trọng (họ tên, ngày sinh, CCCD, kênh liên hệ của tài khoản đã kích hoạt) phải ghi căn cứ. Số CCCD chỉ lưu dạng băm. |
+| 2. Kích hoạt | Vào **Kích hoạt tài khoản**, chỉ nhập mã sinh viên | Mã 6 số gửi tới email trường hoặc SĐT trong danh sách, không gửi tới kênh người dùng tự nhập. Mã hết hạn sau 10 phút, dùng một lần, sai 5 lần thì hủy. Thông báo giống hệt nhau dù mã SV có hay không có thật. |
+| 3. Đăng ký phòng | Gửi hồ sơ như cũ | Chỉ sinh viên đã kích hoạt, khớp danh sách và đang học mới gửi được. Cán bộ không duyệt, không phân giường được hồ sơ chưa đủ căn cứ. Duyệt xong là **giữ chỗ**, có hạn nhận phòng 7 ngày. |
+| 4. Nhận phòng | Mang CCCD gắn chip (hoặc VNeID mức 2) đến quầy | Cán bộ đọc chip, so khuôn mặt với ảnh trong chip; hệ thống so số CCCD, họ tên, ngày sinh với hồ sơ trường. Chưa khớp thì không lập được biên bản bàn giao, hợp đồng không có hiệu lực. Sai 3 lần thì gắn cờ nghi vấn. Quá hạn thì hủy giữ chỗ, giải phóng giường. |
+
+Các lớp bảo vệ khác:
+
+- Mật khẩu băm PBKDF2-SHA256 (120.000 vòng, muối ngẫu nhiên); chặn mật khẩu phổ biến, mật khẩu chứa mã sinh viên.
+- Đăng nhập sai 5 lần (đặt trong Cài đặt › Bảo mật) thì khóa 15 phút; thông báo lỗi không tiết lộ tài khoản nào có thật.
+- Đổi hoặc đặt lại mật khẩu thì các phiên cũ bị đăng xuất. Cán bộ không đặt mật khẩu hộ, chỉ gửi mã đặt lại tới kênh của trường.
+- Gỡ cửa sau `?as=admin` / `?as=student` và tự đăng nhập ở trang Danh sách màn hình. Họ tên, khoa, lớp lấy theo trường, sinh viên không tự sửa.
+- Tra cứu hồ sơ công khai: sai 5 lần thì khóa mã đó 15 phút; mỗi thiết bị tối đa 20 lượt / 15 phút.
+- Nhật ký xác minh ghi mọi lần gửi mã, đăng nhập, đối chiếu, nhập danh sách; không ghi mật khẩu, mã xác nhận hay số CCCD đầy đủ.
+- Dữ liệu từ phiên bản trước được tự chuyển đổi: mật khẩu cũ được băm lại, tài khoản tự tạo trước đây được đánh dấu "chưa liên kết" và phải kích hoạt lại.
+
+Mã sinh viên để thử (bản demo không gửi email/SMS thật; mở **Hộp thư mô phỏng** ở cuối trang kích hoạt để xem mã):
+
+| Mã SV | Tình huống |
+|---|---|
+| `SV260401`, `SV260402`, `SV260406`, `SV260407` | Có trong danh sách, chưa kích hoạt; mã gửi tới `sv2604xx@st.dhna.edu.vn` |
+| `SV260404` | Chỉ có số điện thoại `0987260404`, mã gửi qua SMS |
+| `SV260405` | Không có kênh liên hệ: không nhận được mã, phải đến Ban quản lý |
+| `SV260403` | Đã thôi học: chỉ nhận thư báo, không có mã |
+| `SV260408` | Bảo lưu: kích hoạt được nhưng không gửi được đăng ký lưu trú |
+| `SV260023` / `12345678` | Đã có tài khoản nhưng đang bảo lưu: bị chặn khi đăng ký và khi duyệt |
+| `SV260031` / `12345678` | Họ tên trên tài khoản khác danh sách trường: cán bộ phải xử lý trước khi duyệt |
+| `SV260045` / `12345678` | Tài khoản cũ không có trong danh sách trường |
+| `SV260014`, `SV260018` | Đang giữ chỗ, chờ đối chiếu CCCD tại quầy (Xác minh › Đối chiếu nhận phòng) |
+
+**Giới hạn của bản chạy trên GitHub Pages:** mọi dữ liệu nằm trong trình duyệt nên người rành kỹ thuật vẫn sửa được dữ liệu trên máy của chính họ. Các quy tắc trong `v15-xacminh-core.js` viết tách khỏi giao diện để chuyển nguyên sang máy chủ khi vận hành thật. Khi đó cần thêm: máy chủ và cơ sở dữ liệu do trường quản lý (đặt tại Việt Nam), gửi email/SMS thật, băm CCCD bằng khóa bí mật của máy chủ (HMAC), giới hạn tần suất theo địa chỉ mạng, đầu đọc CCCD gắn chip có kiểm tra chữ ký số, và tên miền chính thức của trường.
 
 ## Cấu trúc thư mục
 
@@ -97,6 +139,22 @@ python tools/build.py ktx-website
 
 Trong VS Code có thể nhấn **Ctrl+Shift+B** để chạy cùng lệnh đóng gói.
 Lệnh này tạo lại nội dung `ktx-dist/`; hãy chỉnh sửa trong `ktx-website/`.
+
+### Kiểm thử
+
+Kiểm thử lõi xác minh (cần Node.js 20 trở lên, không cần cài thêm gói):
+
+```bash
+node --test tests/unit
+```
+
+Kiểm thử toàn luồng trên giao diện thật: tại thư mục chứa README này, chạy
+
+```bash
+python -m http.server 8765 --bind 127.0.0.1
+```
+
+rồi mở `http://127.0.0.1:8765/tests/e2e/` (mã nguồn) hoặc `http://127.0.0.1:8765/tests/e2e/?app=dist` (bản đóng gói). Trang chạy 20 kịch bản: kích hoạt, chống mạo danh, khóa đăng nhập, quên mật khẩu, chặn duyệt, đối chiếu CCCD, nhập danh sách, chuyển đổi dữ liệu cũ, hiển thị mọi trang ở giao diện sáng và tối. Bộ kiểm thử xóa dữ liệu dùng thử (`ktx-*`) của trình duyệt trên địa chỉ đó.
 
 ### Ghi nhận tác giả của commit
 

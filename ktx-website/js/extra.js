@@ -11,7 +11,7 @@
       <div class="pf-brand">${App.brand(false)}<p>Nơi ở an toàn, tiện nghi cho ${K.db.rooms.reduce((s, r) => s + r.beds, 0)} sinh viên trong tòa nhà ${K.khus().length} tầng. Ban quản lý trực 24/7 và hỗ trợ sinh viên trong suốt năm học.</p>
         <div class="pf-badges"><span>${ic('shield-check')}An ninh 24/7</span><span>${ic('wifi')}Wi-Fi miễn phí</span><span>${ic('leaf')}Môi trường xanh</span></div></div>
       <div><h4>Ký túc xá</h4><a href="#" data-nav="gioi-thieu">Giới thiệu</a><a href="#" data-go="phong-o">Phòng ở &amp; giá</a><a href="#" data-nav="tien-ich">Tiện ích</a><a href="#" data-nav="huong-dan">Hướng dẫn đăng ký</a></div>
-      <div><h4>Sinh viên</h4><a href="#" data-go="dang-ky">Tạo tài khoản</a><a href="#" data-go="dang-nhap">Đăng nhập cổng sinh viên</a><a href="#" data-go="quen-mat-khau">Quên mật khẩu</a><a href="#" data-go="so-do">Danh sách 35 màn hình</a></div>
+      <div><h4>Sinh viên</h4><a href="#" data-go="dang-ky">Kích hoạt tài khoản</a><a href="#" data-go="dang-nhap">Đăng nhập cổng sinh viên</a><a href="#" data-go="quen-mat-khau">Quên mật khẩu</a><a href="#" data-go="so-do">Danh sách 35 màn hình</a></div>
       <div><h4>Liên hệ</h4><p>${ic('phone')}${esc(g.hotline)}</p><p>${ic('mail')}${esc(g.email)}</p><p>${ic('map-pin')}${esc(g.address)}</p><p>${ic('clock')}7:30 – 17:00, Thứ Hai – Thứ Bảy</p></div>
     </div><div class="pf-bottom"><span>© 2026 Ký túc xá Đại học Nghệ An</span><span>Học tập · Sống đẹp · Cùng nhau</span></div></footer>`;
   };

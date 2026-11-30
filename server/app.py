@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import copy
+import csv
 import hashlib
 import io
 import json
@@ -37,7 +38,7 @@ PUBLIC_KEYS = {'v', 'v4', 'v14', 'rooms', 'general', 'prices', 'rules', 'events'
 OWN_LISTS = {'applications', 'invoices', 'repairs', 'contracts', 'feedback', 'violations',
              'transfers', 'absences', 'checkouts', 'visitors', 'lateReturns', 'vehicles', 'certs'}
 SELF_SETTINGS = {'drafts', 'requests'}
-PROFILE_FIELDS = {'name', 'phone', 'faculty', 'cls', 'emergency', 'avatar', 'big', 'photo', 'docs'}
+PROFILE_FIELDS = {'phone', 'emergency', 'avatar', 'big', 'photo', 'docs'}
 CREATE_LISTS = {'applications', 'repairs', 'feedback', 'transfers', 'absences', 'checkouts',
                 'visitors', 'lateReturns', 'vehicles', 'certs'}
 PENDING = {'cho-duyet', 'cho-tiep-nhan', 'moi', 'cho-xu-ly', 'da-gui', 'dang-cho', 'dang-tiep-nhan', 'cho-xac-nhan', 'cho-kiem-tra', 'nhap'}
@@ -241,6 +242,10 @@ def validate_state(full):
                 raise ApiError('Hồ sơ tham chiếu mã sinh viên không tồn tại.')
 
 
+def identity_ready(student):
+    return bool(student and student.get('_rosterSource') and student.get('verified') is True and student.get('identityCheck'))
+
+
 def student_changes(full, before, changes, sid):
     """Apply only the student's own fields; never trust a client-side role or status."""
     for key, value in changes.items():
@@ -275,7 +280,7 @@ def student_changes(full, before, changes, sid):
             ):
                 allowed.add('status')
             if changed_fields(current, value[0]) - allowed:
-                raise ApiError('Phòng, giường và trạng thái sinh viên do Ban quản lý xác nhận.', 403)
+                raise ApiError('Danh tính, thông tin học tập, phòng và trạng thái do Ban quản lý xác nhận theo hồ sơ trường.', 403)
             current.update(copy.deepcopy(value[0]))
         elif key == 'notifications':
             # Notification contents and recipients are read-only; only personal read flags change.
@@ -305,6 +310,9 @@ def student_changes(full, before, changes, sid):
                     if any(x.get('id') == rid for x in full[key]):
                         raise ApiError('Mã hồ sơ đã tồn tại. Hãy tải lại trang.', 409)
                     if key == 'applications':
+                        student = next((s for s in full['students'] if s['id'] == sid), None)
+                        if not identity_ready(student):
+                            raise ApiError('Cần Ban quản lý đối chiếu danh sách trường và danh tính trước khi đăng ký lưu trú.', 403)
                         room = next((r for r in full['rooms'] if r['code'] == row.get('room')), None)
                         bed = row.get('bed')
                         if not room or not isinstance(bed, int) or not 1 <= bed <= room['beds']:
@@ -454,6 +462,10 @@ def create_app(cfg=None):
     def api_error(error):
         return jsonify(error=error.message), error.status
 
+    @app.errorhandler(pyodbc.IntegrityError)
+    def invalid_sql_record(error):
+        return jsonify(error='Dữ liệu bị trùng hoặc không thỏa điều kiện lưu. Hãy kiểm tra mã sinh viên, email và tải lại trước khi sửa tiếp.'), 409
+
     @app.errorhandler(Exception)
     def unexpected(error):
         if isinstance(error, HTTPException):
@@ -506,28 +518,85 @@ def create_app(cfg=None):
 
     @app.post('/api/auth/register')
     def register():
-        rate_limit('register', 8)
-        body = body_json()
-        sid, name = str(body.get('id', '')).upper().strip(), str(body.get('name', '')).strip()
-        email, phone, password = str(body.get('email', '')).lower().strip(), str(body.get('phone', '')), str(body.get('password', ''))
-        validate_input({'id': sid, 'name': name, 'email': email, 'phone': phone})
-        if not re.fullmatch(r'SV\d{6}', sid) or not 2 <= len(name) <= 100 or not re.fullmatch(r'[^\s@]+@[^\s@]+\.[^\s@]+', email):
-            raise ApiError('Mã sinh viên, họ tên hoặc email không hợp lệ.')
-        if not re.fullmatch(r'0\d{9}', phone) or not 12 <= len(password) <= 128:
-            raise ApiError('Điện thoại cần 10 chữ số; mật khẩu cần 12–128 ký tự.')
+        raise ApiError('Không tạo danh tính bằng thông tin tự khai. Liên hệ Ban quản lý để đối chiếu hồ sơ trường và cấp tài khoản.', 403)
+
+    @app.post('/api/admin/roster')
+    def import_roster():
         with database(cfg) as conn:
+            who = user(conn, True)
+            if who['role'] != 'admin':
+                raise ApiError('Chỉ Ban quản lý được nhập dữ liệu trường.', 403)
+        body = body_json()
+        text, source = str(body.get('csv', '')), str(body.get('source', '')).strip()
+        if not 10 <= len(source) <= 500 or not text or len(text.encode('utf8')) > 1024 * 1024:
+            raise ApiError('Cần tệp CSV tối đa 1 MB và căn cứ từ nguồn trường (10–500 ký tự).')
+        validate_input({'csv': text, 'source': source})
+        delimiter = ';' if ';' in text.splitlines()[0] else ','
+        reader = csv.DictReader(io.StringIO(text.lstrip('\ufeff')), delimiter=delimiter)
+        fields = {'MaSinhVien', 'HoTen', 'Email', 'DienThoai', 'Khoa', 'Lop'}
+        if len(reader.fieldnames or []) != len(fields) or set(reader.fieldnames or []) != fields:
+            raise ApiError('CSV cần đúng các cột MaSinhVien,HoTen,Email,DienThoai,Khoa,Lop.')
+        records, seen = [], set()
+        for line, row in enumerate(reader, 2):
+            if None in row or any(value is None for value in row.values()):
+                raise ApiError('CSV dòng ' + str(line) + ' sai số cột.')
+            sid = row['MaSinhVien'].strip().upper()
+            record = dict(zip(['id','name','email','phone','faculty','cls'],
+                [sid, row['HoTen'].strip(), row['Email'].strip().lower(), row['DienThoai'].strip(), row['Khoa'].strip(), row['Lop'].strip()]))
+            if (not re.fullmatch(r'SV\d{6}', sid) or sid in seen or not 2 <= len(record['name']) <= 100
+                or not re.fullmatch(r'[^\s@]+@[^\s@]+\.[^\s@]+', record['email']) or len(record['email']) > 254
+                or not re.fullmatch(r'0\d{9}', record['phone']) or any(len(record[k]) > 120 for k in ('faculty','cls'))):
+                raise ApiError('CSV dòng ' + str(line) + ' có dữ liệu không hợp lệ hoặc mã bị trùng.')
+            seen.add(sid); records.append(record)
+            if len(records) > 1000:
+                raise ApiError('Mỗi lần chỉ nhập tối đa 1000 sinh viên.')
+        if not records:
+            raise ApiError('CSV chưa có dòng sinh viên.')
+        with database(cfg) as conn:
+            who = user(conn, True)
+            if who['role'] != 'admin':
+                raise ApiError('Chỉ Ban quản lý được nhập dữ liệu trường.', 403)
             full, _ = load_state(conn, True)
-            if any(x['id'] == sid or x.get('email', '').lower() == email for x in full['students']):
-                raise ApiError('Mã sinh viên hoặc email đã có hồ sơ. Liên hệ Ban quản lý để cấp tài khoản.', 409)
-            full['students'].append({'id': sid, 'name': name, 'email': email, 'phone': phone, 'faculty': '',
-                                     'cls': '', 'course': '', 'room': None, 'bed': None, 'status': 'moi',
-                                     'verified': False, 'avatar': 'av_hoanganh', 'emergency': {'name': '', 'relation': '', 'phone': ''}})
-            conn.execute('INSERT dbo.KtxAccounts(Username,Email,Role,StudentId,PasswordHash) VALUES (?,?,?,?,?)',
-                         sid, email, 'student', sid, generate_password_hash(password))
-            write_sections(conn, {'students': full['students']})
-            audit(conn, sid, 'register pending verification')
-            token = issue_token(conn, sid)
-        return jsonify(token=token), 201
+            students = {s['id']: s for s in full['students']}
+            updated = 0
+            for record in records:
+                sid = record['id']; student = students.get(sid)
+                if student is None:
+                    student = {'room': None, 'bed': None, 'course': '', 'status': 'moi', 'avatar': 'av_hoanganh',
+                               'emergency': {'name':'','relation':'','phone':''}}
+                    full['students'].append(student)
+                changed = not student.get('_rosterSource') or any(student.get(k) != v for k, v in record.items())
+                if changed:
+                    student.update(record)
+                    student.update(verified=False, identityCheck=None, _rosterSource={'reference':source,'by':who['username'],'at':time.strftime('%d/%m/%Y %H:%M')})
+                    conn.execute('UPDATE dbo.KtxAccounts SET Email=?,Enabled=0 WHERE StudentId=?', record['email'], sid)
+                    conn.execute('DELETE t FROM dbo.KtxTokens t JOIN dbo.KtxAccounts a ON t.Username=a.Username WHERE a.StudentId=?', sid)
+                    updated += 1
+            validate_state(full)
+            if updated:
+                write_sections(conn, {'students': full['students']})
+                audit(conn, who['username'], 'import authoritative school roster', seen)
+        return jsonify(updated=updated, total=len(records))
+
+    @app.post('/api/admin/verify/<sid>')
+    def verify_student(sid):
+        body = body_json()
+        reference = str(body.get('reference','')).strip()
+        validate_input(reference)
+        if body.get('identityChecked') is not True or body.get('schoolRecordChecked') is not True or not 10 <= len(reference) <= 500:
+            raise ApiError('Cần đối chiếu người thật, hồ sơ trường và ghi căn cứ (10–500 ký tự).')
+        with database(cfg) as conn:
+            who = user(conn, True)
+            if who['role'] != 'admin':
+                raise ApiError('Chỉ Ban quản lý được ghi nhận đối chiếu.', 403)
+            full, _ = load_state(conn, True)
+            student = next((s for s in full['students'] if s['id'] == sid), None)
+            if not student or not student.get('_rosterSource'):
+                raise ApiError('Cần nhập hồ sơ từ danh sách trường trước khi đối chiếu.')
+            student.update(verified=True, identityCheck={'by':who['username'],'at':time.strftime('%d/%m/%Y %H:%M'),'reference':reference})
+            write_sections(conn, {'students':full['students']})
+            audit(conn, who['username'], 'record manual school and in-person identity check', [sid])
+        return jsonify(ok=True)
 
     @app.post('/api/auth/password')
     def password():
@@ -570,6 +639,8 @@ def create_app(cfg=None):
             student = next((x for x in full['students'] if x['id'] == sid), None)
             if student is None:
                 raise ApiError('Không tìm thấy sinh viên.', 404)
+            if not identity_ready(student):
+                raise ApiError('Cần nhập danh sách trường và ghi nhận đối chiếu danh tính ở mục Xác minh trước khi cấp tài khoản.', 403)
             temporary = secrets.token_urlsafe(18)
             hashed = generate_password_hash(temporary)
             email = student.get('email') or None
@@ -631,6 +702,24 @@ def create_app(cfg=None):
             else:
                 student_changes(full, view_state(full, who), changes, who['id'])
             validate_state(full)
+            if who['role'] == 'admin':
+                old_students = {s['id']:s for s in previous['students']}
+                for student in full['students']:
+                    old_student = old_students.get(student['id'], {})
+                    if not old_student:
+                        raise ApiError('Thêm sinh viên qua danh sách trường tại mục Xác minh.', 403)
+                    if any(student.get(k) != old_student.get(k) for k in ('verified','identityCheck','_rosterSource','name','email')):
+                        raise ApiError('Thay đổi danh tính qua nhập danh sách trường hoặc đối chiếu tại mục Xác minh.', 403)
+                    assigned = student.get('status') == 'dang-o' and any(student.get(k) != old_student.get(k) for k in ('room','bed','status'))
+                    if assigned and not identity_ready(student):
+                        raise ApiError('Cần đối chiếu sinh viên theo hồ sơ trường trước khi phân phòng hoặc giường.', 403)
+                for section, status in [('applications','da-duyet'),('contracts','hieu-luc')]:
+                    old_rows = {x['id']:x for x in previous.get(section,[])}
+                    for row in full.get(section,[]):
+                        if row.get('status') == status and old_rows.get(row['id'],{}).get('status') != status:
+                            student = next((s for s in full['students'] if s['id']==row.get('student')), None)
+                            if not identity_ready(student):
+                                raise ApiError('Cần đối chiếu danh tính trước khi duyệt hồ sơ hoặc kích hoạt hợp đồng.',403)
             dirty = {k: v for k, v in full.items() if previous.get(k) != v}
             if dirty:
                 write_sections(conn, dirty)
