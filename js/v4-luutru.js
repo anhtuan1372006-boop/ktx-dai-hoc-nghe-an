@@ -115,7 +115,7 @@
         if (!root.querySelector('#cp-agree').checked) return App.toast('Vui l\u00f2ng t\u00edch x\u00e1c nh\u1eadn th\u00f4ng tin', 'err');
         if (!freeBedsOf(st.room).includes(st.bed)) return App.toast('Gi\u01b0\u1eddng \u0111\u00e3 \u0111\u01b0\u1ee3c gi\u1eef ch\u1ed7 ho\u1eb7c c\u00f3 ng\u01b0\u1eddi. H\u00e3y ch\u1ecdn gi\u01b0\u1eddng kh\u00e1c.', 'err');
         const old = K.db.transfers.find((t) => t.student === u.id && t.status === 'bo-sung');
-        const t = old || { id: 'CP-1026-' + String(Math.max(...K.db.transfers.map((x) => +x.id.slice(-3))) + 1).padStart(3, '0'), student: u.id, history: [] };
+        const t = old || { id: 'CP-1026-' + String(Math.max(0, ...K.db.transfers.map((x) => parseInt(x.id.split('-')[2], 10) || 0)) + 1).padStart(3, '0'), student: u.id, history: [] };
         Object.assign(t, { from: { room: u.room, bed: u.bed }, to: { room: st.room, bed: st.bed }, date: st.date, reason: st.reason, desc: st.desc, files: st.files, at: K.now(), status: 'cho-duyet' });
         t.history.push({ d: K.now(), t: old ? 'Sinh vi\u00ean b\u1ed5 sung v\u00e0 g\u1eedi l\u1ea1i y\u00eau c\u1ea7u' : 'Sinh vi\u00ean g\u1eedi y\u00eau c\u1ea7u' });
         if (!old) K.db.transfers.push(t);

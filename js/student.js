@@ -521,7 +521,7 @@
         if (!title) return fail('Vui l\u00f2ng nh\u1eadp ti\u00eau \u0111\u1ec1.');
         if (desc.length < 10) return fail('M\u00f4 t\u1ea3 s\u1ef1 c\u1ed1 c\u1ea7n t\u1ed1i thi\u1ec3u 10 k\u00fd t\u1ef1.');
         const [cat, icon] = kind.split('|');
-        const n = Math.max(...K.db.repairs.map((r) => +r.id.slice(3))) + 1;
+        const n = Math.max(0, ...K.db.repairs.map((r) => parseInt(r.id.slice(3), 10) || 0)) + 1;
         const d = new Date(); const code = '#PX' + d.getFullYear() + b2(d.getMonth() + 1) + b2(d.getDate()) + '-' + String(n).padStart(3, '0');
         const room = u.room || 'A302';
         K.db.repairs.unshift({ id: 'SC-0' + n, code, title, short: title, desc, student: u.id, room, loc: loc.replace('Ph\u00f2ng t\u1eafm ', '').replace('Ph\u00f2ng ', '') + (loc.startsWith('Ph\u00f2ng t\u1eafm') ? ' \u00b7 Ph\u00f2ng t\u1eafm' : u.bed ? ' \u00b7 Gi\u01b0\u1eddng ' + b2(u.bed) : ''), place: 'T\u1ea7ng ' + K.room(room).floor, category: cat, kind: cat.split(',')[0], icon, prio: prio === 'urgent' ? 'Cao' : 'Trung b\u00ecnh', status: 'moi', date: K.now(), kdate: K.today(), staff: '', dept: 'B\u1ed9 ph\u1eadn k\u1ef9 thu\u1eadt', schedule: '', msgs: [], steps: null });
