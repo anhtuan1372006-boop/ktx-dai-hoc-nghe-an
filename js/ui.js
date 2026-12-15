@@ -144,6 +144,15 @@
   App.refresh = () => { const y = window.scrollY; App.render(App.route); window.scrollTo(0, y); };
   App.state = (k, init) => (App.st[k] = App.st[k] || (typeof init === 'function' ? init() : Object.assign({}, init || {})));
 
+  // m\u1ecdi \u00f4 m\u1eadt kh\u1ea9u (\u0111\u0103ng nh\u1eadp, \u0111\u1ed5i m\u1eadt kh\u1ea9u t\u1ea1m, b\u1ea3o m\u1eadt t\u00e0i kho\u1ea3n\u2026) \u0111\u1ec1u c\u00f3 n\u00fat con m\u1eaft \u0111\u1ec3 xem l\u1ea1i ch\u1eef v\u1eeba g\u00f5
+  App.addPwEyes = (root) => root.querySelectorAll('input[type=password]').forEach((inp) => {
+    if (inp.closest('.iwrap')?.querySelector('.eye')) return;
+    const wrap = document.createElement('div'); wrap.className = 'iwrap pw';
+    inp.replaceWith(wrap); wrap.appendChild(inp);
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'eye';
+    b.dataset.closed = 'eye-off'; b.dataset.open = 'eye'; b.setAttribute('aria-label', 'Hi\u1ec7n m\u1eadt kh\u1ea9u');
+    b.innerHTML = ic('eye-off'); wrap.appendChild(b); App.icons(wrap);
+  });
   App.bindCommon = (root) => {
     root.querySelectorAll('[data-go]').forEach((el) => el.addEventListener('click', (e) => { e.preventDefault(); App.go(el.dataset.go); }));
     root.querySelectorAll('[data-toast]').forEach((el) => el.addEventListener('click', (e) => { e.preventDefault(); App.toast(el.dataset.toast); }));
@@ -157,9 +166,11 @@
       const upd = () => { if (ta.value.length > +ta.dataset.max) ta.value = ta.value.slice(0, +ta.dataset.max); if (c) c.textContent = ta.value.length + '/' + ta.dataset.max; };
       ta.addEventListener('input', upd); upd();
     });
+    App.addPwEyes(root);
     root.querySelectorAll('.eye').forEach((b) => b.addEventListener('click', () => {
       const inp = b.parentElement.querySelector('input');
       inp.type = inp.type === 'password' ? 'text' : 'password';
+      b.setAttribute('aria-label', inp.type === 'password' ? 'Hi\u1ec7n m\u1eadt kh\u1ea9u' : '\u1ea8n m\u1eadt kh\u1ea9u');
       b.innerHTML = ic(inp.type === 'password' ? (b.dataset.closed || 'eye') : (b.dataset.open || 'eye-off')); App.icons(b);
     }));
     const burger = root.querySelector('.burger');

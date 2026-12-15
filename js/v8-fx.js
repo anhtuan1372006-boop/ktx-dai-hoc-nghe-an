@@ -17,40 +17,8 @@
   const bg = document.createElement('div'); bg.id = 'v8-bg'; bg.setAttribute('aria-hidden', 'true');
   bg.innerHTML = '<div class="v8-fb"></div>';
 
-  // ================= chuy\u1ec3n trang =================
-  let navigation = null, navigationVersion = 0;
-  const wrapGo = () => {
-    if (!window.App || App.__v8) return; App.__v8 = 1;
-    const go0 = App.go;
-    App.go = (tok, opts) => {
-      const version = ++navigationVersion;
-      if (navigation) {
-        navigation.skipTransition();
-        navigation = null;
-        root.classList.remove('v8-nav');
-        return go0(tok, opts);
-      }
-      if (!document.startViewTransition || motion.matches || opts?.keepScroll || tok === App.route) return go0(tok, opts);
-      root.classList.add('v8-nav'); freshNav = true;
-      let vt;
-      try {
-        vt = document.startViewTransition(() => {
-          if (version === navigationVersion) go0(tok, opts);
-        });
-      } catch (e) {
-        root.classList.remove('v8-nav');
-        return go0(tok, opts);
-      }
-      navigation = vt;
-      const finish = () => {
-        if (navigation !== vt) return;
-        navigation = null;
-        root.classList.remove('v8-nav');
-      };
-      vt.ready.catch(() => {}); vt.updateCallbackDone.catch(() => {});
-      vt.finished.then(finish, finish);
-    };
-  };
+  // Chuy\u1ec3n trang kh\u00f4ng d\u00f9ng View Transitions: tr\u00ean m\u00e1y ch\u1eadm hi\u1ec7u \u1ee9ng k\u00e9o d\u00e0i v\u00e0i gi\u00e2y v\u00e0 l\u1edbp ph\u1ee7 c\u1ee7a n\u00f3
+  // nu\u1ed1t m\u1ecdi c\u00fa b\u1ea5m (vd. n\u00fat "Xem ph\u00f2ng" ngay sau khi danh s\u00e1ch ph\u00f2ng hi\u1ec7n ra).
 
   // ================= cu\u1ed9n: ch\u1eef, kh\u1ed1i, \u1ea3nh =================
   const SPLIT = '.hero h1, .pbanner h1, .phead h1, .welcome h1, .hs-head h2, .psec-t, .content > h1, .v4-title, .hcta h2, .auth-art h1, .auth-form h1, .gpage h2';
@@ -99,14 +67,13 @@
   };
   const clipped = (el) => { for (let p = el.parentElement, i = 0; p && i < 2; p = p.parentElement, i++) { const o = getComputedStyle(p).overflow; if (/hidden|clip/.test(o)) return true; } return false; };
 
-  let route = null, freshNav = false;
+  let route = null;
   const scan = () => {
     const app = document.getElementById('app'); if (!app) return;
     const r = (location.hash || '#').split('?')[0], fresh = r !== route;
-    const viaVT = fresh && freshNav; freshNav = false;
-    if (fresh && route !== null && !viaVT && !reduce) { app.classList.remove('v8-enter'); void app.offsetWidth; app.classList.add('v8-enter'); setTimeout(() => app.classList.remove('v8-enter'), 1000); }
+    if (fresh && route !== null && !reduce) { app.classList.remove('v8-enter'); void app.offsetWidth; app.classList.add('v8-enter'); setTimeout(() => app.classList.remove('v8-enter'), 1000); }
     route = r;
-    const base = viaVT ? 0.32 : 0.08;
+    const base = 0.08;
     let k = 0;
     const delayFor = (el) => { const b = el.getBoundingClientRect(); if (b.top < innerHeight) return base + Math.min(k++, 7) * 0.06; const sib = el.parentElement ? [...el.parentElement.children].indexOf(el) : 0; return (sib % 4) * 0.08; };
     // ti\u00eau \u0111\u1ec1
@@ -183,7 +150,6 @@
 
   const start = () => {
     document.body.prepend(bg); document.body.appendChild(progress); document.body.appendChild(dock);
-    wrapGo();
     root.classList.add('v8-rv');
     const app = document.getElementById('app');
     if (app) new MutationObserver(queue).observe(app, { childList: true, subtree: true });
