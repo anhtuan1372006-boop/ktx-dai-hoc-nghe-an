@@ -246,6 +246,14 @@
       });
     },
   });
+  // M\u00e3 QR nh\u1eadn ti\u1ec1n ch\u1ec9 t\u1ea3i v\u1ec1 sau khi \u0111\u0103ng nh\u1eadp, kh\u00f4ng n\u1eb1m trong m\u00e3 ngu\u1ed3n c\u00f4ng khai.
+  let qrUrl=null;
+  App.paymentQr=async()=>{
+    if(qrUrl) return qrUrl;
+    const response=await fetch(base+'/api/payment-qr',{cache:'no-store',headers:{Authorization:'Bearer '+token}});
+    if(!response.ok) return null;
+    return qrUrl=URL.createObjectURL(await response.blob());
+  };
   App.pages['sv-tep']=filePage('student','sv-tep');
   App.pages['ql-tep']=filePage('admin','ql-tep');
   App.SV_NAV.push(['sv-tep','T\u1ec7p h\u1ed3 s\u01a1','folder-open']);
