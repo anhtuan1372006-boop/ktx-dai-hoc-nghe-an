@@ -1,0 +1,29 @@
+@model List<FeePolicy>
+@{
+    ViewData["Title"] = "Chính sách ưu tiên, miễn giảm phí lưu trú";
+}
+<div class="container section">
+    <div class="small-caps">Dành cho sinh viên</div>
+    <h1 class="h2 mb-2">Chính sách ưu tiên, miễn giảm phí lưu trú</h1>
+    <p class="muted" style="max-width:760px">Sinh viên thuộc các đối tượng dưới đây được xét chỗ ở trước và được giảm hoặc miễn tiền phòng. Nộp giấy tờ tại văn phòng Ban quản lý; sau khi đối chiếu, mức ưu đãi được ghi vào hồ sơ và tự động áp dụng từ kỳ hóa đơn tiếp theo.</p>
+    <div class="card-x mt-4">
+        <div class="table-wrap">
+            <table class="table-x">
+                <thead><tr><th>Đối tượng</th><th>Tiền phòng</th><th>Điện nước</th><th>Ưu tiên xếp chỗ</th><th>Giấy tờ cần nộp</th></tr></thead>
+                <tbody>
+                    @foreach (var p in Model)
+                    {
+                        <tr>
+                            <td><div class="fw-semi">@p.Name</div><div class="muted small">@p.Description</div></td>
+                            <td>@(p.RoomFeeDiscountPercent == 100 ? Ui.Badge("Miễn 100%", "violet") : Ui.Badge($"Giảm {p.RoomFeeDiscountPercent}%", "blue"))</td>
+                            <td>@(p.ExemptUtilities ? Ui.Badge("Miễn", "violet") : Ui.Badge("Đóng theo chỉ số", "gray"))</td>
+                            <td>@(p.AllocationPriority > 0 ? Ui.Badge($"Mức {p.AllocationPriority}/10", "red") : Ui.Badge("Không", "gray"))</td>
+                            <td class="small">@p.RequiredEvidence</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+    <div class="note-box mt-3"><i data-lucide="info"></i> Hồ sơ đăng ký của sinh viên thuộc diện ưu tiên được đưa lên đầu hàng chờ duyệt (mức ưu tiên cao hơn xét trước; cùng mức thì ai nộp trước xét trước). Ưu đãi có thời hạn theo giấy tờ; hết hạn cần nộp lại.</div>
+</div>

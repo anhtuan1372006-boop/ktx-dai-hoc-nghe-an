@@ -1,0 +1,58 @@
+@model ApplyViewModel
+@inject IClock Clock
+@{
+    ViewData["Title"] = "Đăng ký lưu trú";
+    var room = Model.Room!;
+    var p = Model.Policy;
+    var fee = p is null ? room.MonthlyFee : room.MonthlyFee - room.MonthlyFee * p.RoomFeeDiscountPercent / 100;
+}
+<div class="row g-3">
+    <div class="col-lg-8">
+        <form method="post" asp-action="Create" class="card-x" novalidate>
+            <div class="card-head"><h2>Chọn giường trong phòng @room.Code</h2><a class="small" asp-area="" asp-controller="Rooms" asp-action="Index" asp-route-onlyAvailable="true">Đổi phòng</a></div>
+            <div class="card-body">
+                <div asp-validation-summary="All" class="flash flash-error"></div>
+                <input type="hidden" asp-for="RoomCode" />
+                <fieldset>
+                    <legend class="form-label">Giường còn trống</legend>
+                    <div class="beds mb-3">
+                        @foreach (var b in Model.Beds)
+                        {
+                            var free = b.State == BedState.Free;
+                            <label class="bed @b.State.ToString().ToLowerInvariant()">
+                                @if (free)
+                                {
+                                    <input type="radio" name="BedNumber" value="@b.Number" checked="@(Model.BedNumber == b.Number)" required />
+                                }
+                                <div class="no">Giường @b.Number</div>
+                                <div class="small">@(free ? "Chọn giường này" : b.State == BedState.Requested ? "Đang có hồ sơ" : "Đã có người")</div>
+                            </label>
+                        }
+                    </div>
+                </fieldset>
+                <label asp-for="Note" class="form-label"></label>
+                <textarea asp-for="Note" class="form-control" rows="3" placeholder="Ví dụ: muốn ở cùng bạn cùng lớp, có giấy tờ ưu tiên sẽ nộp bổ sung…"></textarea>
+                <div class="mt-3 d-flex gap-2">
+                    <button class="btn btn-primary" type="submit"><i data-lucide="send"></i> Gửi hồ sơ</button>
+                    <a class="btn btn-light" asp-area="" asp-controller="Rooms" asp-action="Details" asp-route-code="@room.Code">Quay lại</a>
+                </div>
+            </div>
+        </form>
+    </div>
+    <div class="col-lg-4">
+        <div class="card-x card-body">
+            <h2 class="h6">Phòng @room.Code</h2>
+            <dl class="dl-x">
+                <dt>Vị trí</dt><dd>@room.Building, tầng @room.Floor</dd>
+                <dt>Năm học</dt><dd>@ApplicationService.TermFor(Clock.Today)</dd>
+                <dt>Phí niêm yết</dt><dd>@Ui.Money(room.MonthlyFee) / tháng</dd>
+                <dt>Phí dự kiến của bạn</dt><dd class="fw-bold text-danger">@Ui.Money(fee) / tháng</dd>
+            </dl>
+            @if (p is not null)
+            {
+                <div class="note-box mt-3">Bạn thuộc diện <b>@p.Name</b>: @(p.RoomFeeDiscountPercent == 100 ? "miễn tiền phòng" : $"giảm {p.RoomFeeDiscountPercent}% tiền phòng")@(p.ExemptUtilities ? ", miễn điện nước" : "")@(p.AllocationPriority > 0 ? " và được ưu tiên xét duyệt" : "").</div>
+            }
+            <p class="small muted mt-3 mb-0">Giường được giữ cho bạn trong thời gian hồ sơ chờ duyệt. Sau khi được duyệt, bạn đến Ban quản lý để nhận phòng và ký hợp đồng.</p>
+        </div>
+    </div>
+</div>

@@ -5,9 +5,11 @@ import io
 import json
 from pathlib import Path
 import secrets
+import tempfile
 import unittest
+from unittest import mock
 
-from app import RUNTIME, config, create_app, database, initialize, load_state, view_state
+from app import RUNTIME, config, create_app, database, initialize, load_state, view_state, write_sections
 
 
 class SharedSqlTests(unittest.TestCase):
@@ -129,6 +131,36 @@ class SharedSqlTests(unittest.TestCase):
             json={'revision': current['revision'], 'changes': {'general': general}})
         self.assertEqual(r.status_code, 400)
 
+    def test_payment_qr_requires_sign_in(self):
+        sid,headers=self.register()
+        with tempfile.TemporaryDirectory() as folder:
+            image=Path(folder)/'qr.png'
+            with mock.patch('app.PAYMENT_QR',image):
+                self.assertEqual(self.client.get('/api/payment-qr').status_code,401)
+                self.assertEqual(self.client.get('/api/payment-qr',headers=headers).status_code,404)
+                image.write_bytes(b'\x89PNG\r\n\x1a\ntest')
+                self.assertEqual(self.client.get('/api/payment-qr').status_code,401)
+                shown=self.client.get('/api/payment-qr',headers=headers)
+                self.assertEqual((shown.status_code,shown.mimetype,shown.data),(200,'image/png',image.read_bytes()))
+
+    def test_student_can_mark_formatted_notifications_read(self):
+        sid,headers=self.register()
+        with database(self.cfg) as conn:  # a formatted notice written by the manager for this student
+            full,_=load_state(conn,True)
+            full['notifications'].append({'id':'FMT-'+sid,'to':sid,'title':'Formatted','body':['Hạn <b>30/11</b>'],'read':False})
+            write_sections(conn,{'notifications':full['notifications']})
+        current=self.snapshot(headers)
+        notes=copy.deepcopy(current['state']['notifications'])
+        self.assertIn('<b>',json.dumps(notes))
+        for note in notes: note['read']=True
+        ok=self.client.patch('/api/state',headers=headers,json={'revision':current['revision'],'changes':{'notifications':notes}})
+        self.assertEqual(ok.status_code,200,ok.get_json())
+        current=self.snapshot(headers)
+        self.assertTrue(all(n['read'] for n in current['state']['notifications']))
+        notes=copy.deepcopy(current['state']['notifications']); notes[0]['title']='<b>forged</b>'
+        bad=self.client.patch('/api/state',headers=headers,json={'revision':current['revision'],'changes':{'notifications':notes}})
+        self.assertIn(bad.status_code,(400,403))
+
     def test_independent_students_can_save_after_another_student(self):
         sid1, user1 = self.register()
         sid2, user2 = self.register()
@@ -175,12 +207,16 @@ class SharedSqlTests(unittest.TestCase):
         r=self.client.post('/api/admin/accounts/SV260001',headers=self.admin,json={'identityChecked':True})
         self.assertEqual(r.status_code,200,r.get_json())
         temporary=r.get_json()['temporaryPassword']
+        self.assertEqual(temporary,'SV260001'+'0900000000')  # rule: student code + phone number
         login=self.client.post('/api/auth/login',json={'role':'student','id':'SV260001','password':temporary})
         self.assertEqual(login.status_code,200)
         headers={'Authorization':'Bearer '+login.get_json()['token']}
         current=self.snapshot(headers)
         self.assertTrue(current['state']['session']['mustChangePassword'])
         self.assertEqual(self.client.patch('/api/state',headers=headers,json={'changes':{},'revision':current['revision']}).status_code,403)
+        same=self.client.post('/api/auth/password',headers=headers,json={'old':temporary,'new':temporary})
+        self.assertEqual(same.status_code,400)
+        self.assertIn('khác mật khẩu hiện tại',same.get_json()['error'])
         new_password=secrets.token_urlsafe(18)
         changed=self.client.post('/api/auth/password',headers=headers,json={'old':temporary,'new':new_password})
         self.assertEqual(changed.status_code,200,changed.get_json())
@@ -218,6 +254,20 @@ class SharedSqlTests(unittest.TestCase):
         denied=self.client.patch('/api/state',headers=headers,
             json={'revision':current['revision'],'changes':{'students':records}})
         self.assertEqual(denied.status_code,403)
+
+    def test_roster_school_code_rule_and_optional_header(self):
+        source={'source':'Official test school roster reference'}
+        code='%02dATT%03d'%(10+secrets.randbelow(90),secrets.randbelow(1000))
+        # No header line, lower-case code: accepted and stored upper-case.
+        ok=self.client.post('/api/admin/roster',headers=self.admin,json=source|{'csv':code.lower()+',Nguyễn Văn B,'+code.lower()+'@example.invalid,0912345888,Công nghệ thông tin, K11A1\n'})
+        self.assertEqual(ok.status_code,200,ok.get_json())
+        self.assertIn(code,[s['id'] for s in self.snapshot(self.admin)['state']['students']])
+        for bad in ('24ATT15','24ATT1545','24123456','ABCDEFGH','24ATT-54','24ĐTT154','24 TT154'):
+            r=self.client.post('/api/admin/roster',headers=self.admin,json=source|{'csv':bad+',Ten Hop Le,x@example.invalid,0912345888,Khoa,Lop\n'})
+            self.assertEqual(r.status_code,400,bad)
+            self.assertIn('mã sinh viên cần đúng 8 ký tự',r.get_json()['error'],bad)
+        phone=self.client.post('/api/admin/roster',headers=self.admin,json=source|{'csv':'24ATT154,Ten Hop Le,x@example.invalid,012345888,Khoa,Lop\n'})
+        self.assertIn('số điện thoại',phone.get_json()['error'])
 
     def test_student_meter_readings_and_history_are_scoped(self):
         with database(self.cfg) as conn:

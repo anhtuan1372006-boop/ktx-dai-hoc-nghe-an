@@ -30,10 +30,17 @@ CONFIG_PATH = RUNTIME / 'config.json'
 DEFAULT_CONFIG = {
     'sql_server': r'.\SQLEXPRESS', 'database': 'KTXNgheAn', 'port': 8787,
     'origins': ['http://127.0.0.1:8787', 'http://localhost:8787',
-                'https://anhtuan1372006-boop.github.io'],
+                'https://anhtuan1372006-boop.github.io', 'https://ktx-dai-hoc-nghe-an.pages.dev'],
     'public_api_url': '',
 }
 PRIVATE_KEYS = {'session', 'adminPw', 'sessions', '_users'}
+# School student code (e.g. 24ATT154; the sample SV260001 fits too): exactly 8 upper-case
+# Latin letters/digits, containing both a letter and a digit; no diacritics or symbols.
+# Bank-transfer QR: kept out of Git and the public site; only signed-in users receive it.
+PAYMENT_QR = RUNTIME / 'qr_thanh_toan.png'
+STUDENT_ID = re.compile(r'(?=[A-Z0-9]*[A-Z])(?=[A-Z0-9]*\d)[A-Z0-9]{8}')
+STUDENT_ID_RULE = 'mã sinh viên cần đúng 8 ký tự liền nhau, chỉ gồm chữ in hoa A–Z và số 0–9, có cả chữ lẫn số (ví dụ 24ATT154)'
+ROSTER_FIELDS = ['MaSinhVien', 'HoTen', 'Email', 'DienThoai', 'Khoa', 'Lop']
 PUBLIC_KEYS = {'v', 'v4', 'v14', 'rooms', 'general', 'prices', 'rules', 'events', 'upcoming', 'faqs', 'security'}
 OWN_LISTS = {'applications', 'invoices', 'repairs', 'contracts', 'feedback', 'violations',
              'transfers', 'absences', 'checkouts', 'visitors', 'lateReturns', 'vehicles', 'certs'}
@@ -54,7 +61,10 @@ def dumps(value):
 
 
 def config():
-    return DEFAULT_CONFIG | (json.loads(CONFIG_PATH.read_text(encoding='utf-8-sig')) if CONFIG_PATH.exists() else {})
+    cfg = DEFAULT_CONFIG | (json.loads(CONFIG_PATH.read_text(encoding='utf-8-sig')) if CONFIG_PATH.exists() else {})
+    # A saved config predates new website hosts; always keep the built-in ones allowed.
+    cfg['origins'] = list(dict.fromkeys(DEFAULT_CONFIG['origins'] + cfg['origins']))
+    return cfg
 
 
 def connection_string(cfg, database=None):
@@ -185,19 +195,30 @@ def view_state(full, user):
     return result
 
 
-def validate_input(value, html_paths=frozenset(), path=()):
+def markup_strings(value):
+    if isinstance(value, dict):
+        value = value.values()
+    if isinstance(value, str):
+        return {value} if '<' in value or '>' in value else set()
+    if hasattr(value, '__iter__'):
+        return set().union(*(markup_strings(child) for child in value))
+    return set()
+
+
+def validate_input(value, html_paths=frozenset(), path=(), known=frozenset()):
+    # known: text with markup already stored in the same section, so resending it unchanged is fine.
     if isinstance(value, dict):
         if len(value) > 2000:
             raise ApiError('Quá nhiều trường dữ liệu.')
         for key, child in value.items():
             if not isinstance(key, str) or key in {'__proto__', 'constructor', 'prototype'}:
                 raise ApiError('Tên trường dữ liệu không hợp lệ.')
-            validate_input(child, html_paths, path + (key,))
+            validate_input(child, html_paths, path + (key,), known)
     elif isinstance(value, list):
         for child in value:
-            validate_input(child, html_paths, path + ('[]',))
+            validate_input(child, html_paths, path + ('[]',), known)
     elif isinstance(value, str):
-        if (('<' in value or '>' in value) and path not in html_paths) or len(value) > 1000000:
+        if (('<' in value or '>' in value) and path not in html_paths and value not in known) or len(value) > 1000000:
             raise ApiError('Dữ liệu không được chứa mã HTML hoặc nội dung quá lớn.')
 
 
@@ -218,7 +239,7 @@ def validate_state(full):
     ids, emails, beds = set(), set(), set()
     for s in full['students']:
         sid = str(s.get('id', ''))
-        if not re.fullmatch(r'SV\d{6,10}', sid) or sid in ids or not str(s.get('name', '')).strip():
+        if not STUDENT_ID.fullmatch(sid) or sid in ids or not str(s.get('name', '')).strip():
             raise ApiError('Mã sinh viên hoặc họ tên không hợp lệ / bị trùng.')
         ids.add(sid)
         email = str(s.get('email', '')).lower()
@@ -531,22 +552,38 @@ def create_app(cfg=None):
         if not 10 <= len(source) <= 500 or not text or len(text.encode('utf8')) > 1024 * 1024:
             raise ApiError('Cần tệp CSV tối đa 1 MB và căn cứ từ nguồn trường (10–500 ký tự).')
         validate_input({'csv': text, 'source': source})
-        delimiter = ';' if ';' in text.splitlines()[0] else ','
-        reader = csv.DictReader(io.StringIO(text.lstrip('\ufeff')), delimiter=delimiter)
-        fields = {'MaSinhVien', 'HoTen', 'Email', 'DienThoai', 'Khoa', 'Lop'}
-        if len(reader.fieldnames or []) != len(fields) or set(reader.fieldnames or []) != fields:
-            raise ApiError('CSV cần đúng các cột MaSinhVien,HoTen,Email,DienThoai,Khoa,Lop.')
+        text = text.lstrip('\ufeff')
+        first = next((x for x in text.splitlines() if x.strip()), '')
+        delimiter = ';' if ';' in first else ','
+        rows = [(n, cells) for n, cells in enumerate(csv.reader(io.StringIO(text), delimiter=delimiter), 1)
+                if any(c.strip() for c in cells)]
+        # The header line is optional; without it the columns are read in the standard order.
+        order = ROSTER_FIELDS
+        canonical = {f.lower(): f for f in ROSTER_FIELDS}
+        if rows and 'masinhvien' in {c.strip().lower() for c in rows[0][1]}:
+            head = [canonical.get(c.strip().lower(), c.strip()) for c in rows[0][1]]
+            if sorted(head) != sorted(ROSTER_FIELDS):
+                raise ApiError('Dòng tiêu đề cần đúng các cột ' + ','.join(ROSTER_FIELDS) + ' (hoặc bỏ hẳn dòng tiêu đề).')
+            order, rows = head, rows[1:]
         records, seen = [], set()
-        for line, row in enumerate(reader, 2):
-            if None in row or any(value is None for value in row.values()):
-                raise ApiError('CSV dòng ' + str(line) + ' sai số cột.')
-            sid = row['MaSinhVien'].strip().upper()
-            record = dict(zip(['id','name','email','phone','faculty','cls'],
-                [sid, row['HoTen'].strip(), row['Email'].strip().lower(), row['DienThoai'].strip(), row['Khoa'].strip(), row['Lop'].strip()]))
-            if (not re.fullmatch(r'SV\d{6}', sid) or sid in seen or not 2 <= len(record['name']) <= 100
-                or not re.fullmatch(r'[^\s@]+@[^\s@]+\.[^\s@]+', record['email']) or len(record['email']) > 254
-                or not re.fullmatch(r'0\d{9}', record['phone']) or any(len(record[k]) > 120 for k in ('faculty','cls'))):
-                raise ApiError('CSV dòng ' + str(line) + ' có dữ liệu không hợp lệ hoặc mã bị trùng.')
+        for line, cells in rows:
+            if len(cells) != len(order):
+                raise ApiError('CSV dòng ' + str(line) + ' cần đủ 6 cột ' + ','.join(ROSTER_FIELDS) +
+                               ', hiện có ' + str(len(cells)) + ' cột.')
+            row = {k: v.strip() for k, v in zip(order, cells)}
+            sid = row['MaSinhVien'].upper()
+            record = {'id': sid, 'name': row['HoTen'], 'email': row['Email'].lower(), 'phone': row['DienThoai'],
+                      'faculty': row['Khoa'], 'cls': row['Lop']}
+            problem = (STUDENT_ID_RULE + ', đang là "' + row['MaSinhVien'] + '"' if not STUDENT_ID.fullmatch(sid) else
+                       'mã sinh viên ' + sid + ' bị lặp trong danh sách' if sid in seen else
+                       'họ tên cần 2–100 ký tự' if not 2 <= len(record['name']) <= 100 else
+                       'email không hợp lệ' if not re.fullmatch(r'[^\s@]+@[^\s@]+\.[^\s@]+', record['email'])
+                       or len(record['email']) > 254 else
+                       'số điện thoại cần đủ 10 chữ số, bắt đầu bằng 0, đang là "' + record['phone'] + '"'
+                       if not re.fullmatch(r'0\d{9}', record['phone']) else
+                       'khoa hoặc lớp dài quá 120 ký tự' if any(len(record[k]) > 120 for k in ('faculty', 'cls')) else None)
+            if problem:
+                raise ApiError('CSV dòng ' + str(line) + ': ' + problem + '.')
             seen.add(sid); records.append(record)
             if len(records) > 1000:
                 raise ApiError('Mỗi lần chỉ nhập tối đa 1000 sinh viên.')
@@ -556,6 +593,11 @@ def create_app(cfg=None):
             who = user(conn, True)
             if who['role'] != 'admin':
                 raise ApiError('Chỉ Ban quản lý được nhập dữ liệu trường.', 403)
+            # Student codes double as login names: never let one reuse a manager account name.
+            reserved = {r[0].upper() for r in conn.execute("SELECT Username FROM dbo.KtxAccounts WHERE Role<>'student'").fetchall()}
+            clash = next((r['id'] for r in records if r['id'] in reserved), None)
+            if clash:
+                raise ApiError('Mã sinh viên ' + clash + ' trùng tên tài khoản quản lý, hãy dùng mã khác.')
             full, _ = load_state(conn, True)
             students = {s['id']: s for s in full['students']}
             updated = 0
@@ -610,6 +652,9 @@ def create_app(cfg=None):
             old = conn.execute('SELECT PasswordHash FROM dbo.KtxAccounts WHERE Username=?', who['username']).fetchval()
             if not check_password_hash(old, str(body.get('old', ''))):
                 raise ApiError('Mật khẩu hiện tại không đúng.', 403)
+            # The initial password (code + phone) is guessable, so "changing" to it again is refused.
+            if check_password_hash(old, new):
+                raise ApiError('Mật khẩu mới phải khác mật khẩu hiện tại.')
             conn.execute('UPDATE dbo.KtxAccounts SET PasswordHash=?,MustChangePassword=0 WHERE Username=?', generate_password_hash(new), who['username'])
             conn.execute('DELETE dbo.KtxTokens WHERE Username=?', who['username'])
             token = issue_token(conn, who['username'])
@@ -641,7 +686,12 @@ def create_app(cfg=None):
                 raise ApiError('Không tìm thấy sinh viên.', 404)
             if not identity_ready(student):
                 raise ApiError('Cần nhập danh sách trường và ghi nhận đối chiếu danh tính ở mục Xác minh trước khi cấp tài khoản.', 403)
-            temporary = secrets.token_urlsafe(18)
+            phone = str(student.get('phone') or '').strip()
+            if not re.fullmatch(r'0\d{9}', phone):
+                raise ApiError('Hồ sơ ' + sid + ' chưa có số điện thoại hợp lệ (10 chữ số, bắt đầu bằng 0) để tạo mật khẩu ban đầu.')
+            # Owner's rule: initial password = student code + phone number (e.g. 24ATT1540912345888);
+            # the account is flagged so the student must replace it at first login.
+            temporary = sid + phone
             hashed = generate_password_hash(temporary)
             email = student.get('email') or None
             exists = conn.execute('SELECT COUNT(*) FROM dbo.KtxAccounts WHERE Username=?', sid).fetchval()
@@ -651,7 +701,7 @@ def create_app(cfg=None):
                 conn.execute('INSERT dbo.KtxAccounts(Username,Email,Role,StudentId,PasswordHash,MustChangePassword) VALUES (?,?,?,?,?,1)', sid, email, 'student', sid, hashed)
             conn.execute('DELETE dbo.KtxTokens WHERE Username=?', sid)
             audit(conn, who['username'], 'provision student account after manual identity check', [sid])
-        # Shown once to the authenticated manager; never included in shared state or logs.
+        # Returned only to the authenticated manager; never included in shared state or logs.
         return jsonify(username=sid, temporaryPassword=temporary)
 
     @app.patch('/api/state')
@@ -662,8 +712,11 @@ def create_app(cfg=None):
             raise ApiError('Nội dung cập nhật không hợp lệ.')
         with database(cfg) as conn:
             who = user(conn, True)
-            validate_input(changes, frozenset({('drafts','note','html')}) if who['role'] == 'admin' else frozenset())
             full, revision = load_state(conn, True)
+            html_paths = frozenset({('drafts','note','html')}) if who['role'] == 'admin' else frozenset()
+            visible = view_state(full, who)
+            for key, value in changes.items():
+                validate_input(value, html_paths, (key,), markup_strings(visible.get(key)))
             if body.get('revision') != revision:
                 expected = body.get('expected', {})
                 current_view = view_state(full, who)
@@ -791,6 +844,14 @@ def create_app(cfg=None):
             if row is None or who['role'] != 'admin' and row[0] != who['username']:
                 raise ApiError('Không tìm thấy tệp hoặc không có quyền truy cập.', 404)
         return send_file(io.BytesIO(bytes(row[3])), mimetype=row[2], as_attachment=True, download_name=row[1])
+
+    @app.get('/api/payment-qr')
+    def payment_qr():
+        with database(cfg) as conn:
+            user(conn, True)
+        if not PAYMENT_QR.is_file():
+            raise ApiError('Chưa có mã QR thanh toán.', 404)
+        return send_file(io.BytesIO(PAYMENT_QR.read_bytes()), mimetype='image/png')
 
     @app.get('/js/backend-config.js')
     def backend_config():

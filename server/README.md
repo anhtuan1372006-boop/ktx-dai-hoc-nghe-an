@@ -15,6 +15,8 @@ Mở `http://127.0.0.1:8787/`. Để bật API và Internet cùng nhau, chạy `
 
 Tài khoản quản lý `admin` có mật khẩu ngẫu nhiên riêng tại `server/.runtime/QUAN_TRI_KTXNgheAn.txt`. Không dùng `admin123`. Thư mục `.runtime` chỉ dùng trên máy, được bỏ qua bởi Git và không có đường HTTP để tải. Không gửi mật khẩu này qua chat hoặc đưa vào mã JavaScript.
 
+Mã QR nhận chuyển khoản nằm tại `server/.runtime/qr_thanh_toan.png` và chỉ được gửi cho người đã đăng nhập qua `/api/payment-qr`. Thay tệp này để đổi tài khoản nhận tiền; xóa tệp thì trang thanh toán trở lại mã mẫu.
+
 ## Dữ liệu
 
 - Khởi tạo bằng **dữ liệu mẫu trong mã nguồn**: 84 phòng, 384 sinh viên đang ở, các hồ sơ và hóa đơn minh họa. Dữ liệu từng sửa riêng trong localStorage của trình duyệt **chưa tự được nhập** vào SQL; bản cũ vẫn được giữ nguyên trong trình duyệt.

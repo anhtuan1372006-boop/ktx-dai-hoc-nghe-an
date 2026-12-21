@@ -1,0 +1,74 @@
+@model RepairRequest
+@{
+    ViewData["Title"] = "Yêu cầu " + Model.Code;
+}
+<div class="row g-3">
+    <div class="col-xl-5">
+        <div class="card-x card-body mb-3">
+            <div class="d-flex justify-content-between mb-2"><h2 class="h5 mb-0">@Model.Title</h2>@Ui.Status(Model.Status)</div>
+            <dl class="dl-x">
+                <dt>Phòng</dt><dd><a asp-controller="Rooms" asp-action="Details" asp-route-id="@Model.RoomCode">@Model.RoomCode</a></dd>
+                <dt>Người gửi</dt>
+                <dd>
+                    @if (Model.Student is not null)
+                    {
+                        <a asp-controller="Students" asp-action="Details" asp-route-id="@Model.StudentId">@Model.Student.FullName</a> <span class="muted">@Model.Student.Phone</span>
+                    }
+                    else
+                    {
+                        <span>Ban quản lý</span>
+                    }
+                </dd>
+                <dt>Loại / mức độ</dt><dd>@Model.Category · @Ui.Priority(Model.Priority)</dd>
+                <dt>Gửi lúc</dt><dd>@Format.DateTime(Model.CreatedAt)</dd>
+                <dt>Kỹ thuật viên</dt><dd>@(string.IsNullOrEmpty(Model.AssignedStaff) ? "Chưa phân công" : Model.AssignedStaff)</dd>
+                <dt>Lịch</dt><dd>@(string.IsNullOrEmpty(Model.Schedule) ? "—" : Model.Schedule)</dd>
+                <dt>Hoàn tất</dt><dd>@Format.DateTime(Model.CompletedAt)</dd>
+            </dl>
+            <div class="mt-3" style="white-space:pre-line">@Model.Description</div>
+        </div>
+        @if (Model.Status != RepairStatus.Completed)
+        {
+            <form method="post" asp-action="Assign" asp-route-id="@Model.Id" class="card-x card-body mb-3">
+                <h2 class="h6">Phân công</h2>
+                <div class="row g-2">
+                    <div class="col-sm-6"><input class="form-control" name="staff" value="@Model.AssignedStaff" maxlength="100" required placeholder="Kỹ thuật viên" aria-label="Kỹ thuật viên" /></div>
+                    <div class="col-sm-6"><input class="form-control" name="schedule" value="@Model.Schedule" maxlength="60" placeholder="VD: 14:00 thứ Ba" aria-label="Lịch xử lý" /></div>
+                </div>
+                <button class="btn btn-soft mt-2" type="submit">@(string.IsNullOrEmpty(Model.AssignedStaff) ? "Phân công" : "Cập nhật phân công")</button>
+            </form>
+            @if (Model.Status == RepairStatus.Assigned)
+            {
+                <form method="post" asp-action="Start" asp-route-id="@Model.Id" class="mb-3"><button class="btn btn-light w-100" type="submit"><i data-lucide="wrench"></i> Bắt đầu xử lý</button></form>
+            }
+            @if (Model.Status == RepairStatus.InProgress)
+            {
+                <form method="post" asp-action="Complete" asp-route-id="@Model.Id" class="card-x card-body">
+                    <h2 class="h6 text-success">Hoàn tất</h2>
+                    <textarea class="form-control mb-2" name="result" rows="2" maxlength="1000" required placeholder="Kết quả xử lý, vật tư đã thay"></textarea>
+                    <button class="btn btn-primary" type="submit"><i data-lucide="check"></i> Đánh dấu hoàn tất</button>
+                </form>
+            }
+        }
+    </div>
+    <div class="col-xl-7">
+        <div class="card-x">
+            <div class="card-head"><h2>Trao đổi &amp; tiến độ</h2></div>
+            <div class="card-body">
+                <ul class="timeline">
+                    @foreach (var u in Model.Updates)
+                    {
+                        <li><div class="fw-semi">@u.Author <span class="small muted fw-normal">· @Format.DateTime(u.At)</span></div><div style="white-space:pre-line">@u.Message</div></li>
+                    }
+                </ul>
+                @if (Model.Status != RepairStatus.Completed)
+                {
+                    <form method="post" asp-action="Comment" asp-route-id="@Model.Id">
+                        <textarea class="form-control mb-2" name="message" rows="2" maxlength="1000" required placeholder="Nhắn cho sinh viên" aria-label="Nội dung trao đổi"></textarea>
+                        <button class="btn btn-soft btn-sm" type="submit"><i data-lucide="send"></i> Gửi</button>
+                    </form>
+                }
+            </div>
+        </div>
+    </div>
+</div>

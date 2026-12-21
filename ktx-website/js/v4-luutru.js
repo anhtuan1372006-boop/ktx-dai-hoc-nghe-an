@@ -115,7 +115,7 @@
         if (!root.querySelector('#cp-agree').checked) return App.toast('Vui lòng tích xác nhận thông tin', 'err');
         if (!freeBedsOf(st.room).includes(st.bed)) return App.toast('Giường đã được giữ chỗ hoặc có người. Hãy chọn giường khác.', 'err');
         const old = K.db.transfers.find((t) => t.student === u.id && t.status === 'bo-sung');
-        const t = old || { id: 'CP-1026-' + String(Math.max(...K.db.transfers.map((x) => +x.id.slice(-3))) + 1).padStart(3, '0'), student: u.id, history: [] };
+        const t = old || { id: 'CP-1026-' + String(Math.max(0, ...K.db.transfers.map((x) => parseInt(x.id.split('-')[2], 10) || 0)) + 1).padStart(3, '0'), student: u.id, history: [] };
         Object.assign(t, { from: { room: u.room, bed: u.bed }, to: { room: st.room, bed: st.bed }, date: st.date, reason: st.reason, desc: st.desc, files: st.files, at: K.now(), status: 'cho-duyet' });
         t.history.push({ d: K.now(), t: old ? 'Sinh viên bổ sung và gửi lại yêu cầu' : 'Sinh viên gửi yêu cầu' });
         if (!old) K.db.transfers.push(t);

@@ -1,0 +1,46 @@
+@model RepairRequest
+@{
+    ViewData["Title"] = "Yêu cầu " + Model.Code;
+}
+<div class="row g-3">
+    <div class="col-lg-5">
+        <div class="card-x card-body">
+            <div class="d-flex justify-content-between mb-2"><h2 class="h5 mb-0">@Model.Title</h2>@Ui.Status(Model.Status)</div>
+            <dl class="dl-x">
+                <dt>Phòng</dt><dd>@Model.RoomCode</dd>
+                <dt>Loại / mức độ</dt><dd>@Model.Category · @Ui.Priority(Model.Priority)</dd>
+                <dt>Ngày gửi</dt><dd>@Format.DateTime(Model.CreatedAt)</dd>
+                <dt>Kỹ thuật viên</dt><dd>@(string.IsNullOrEmpty(Model.AssignedStaff) ? "Chưa phân công" : Model.AssignedStaff)</dd>
+                <dt>Lịch xử lý</dt><dd>@(string.IsNullOrEmpty(Model.Schedule) ? "—" : Model.Schedule)</dd>
+                @if (Model.CompletedAt is { } done)
+                {
+                    <dt>Hoàn tất</dt>
+                    <dd>@Format.DateTime(done)</dd>
+                }
+            </dl>
+            <div class="mt-3" style="white-space:pre-line">@Model.Description</div>
+        </div>
+        <a class="btn btn-light mt-3" asp-action="Index"><i data-lucide="arrow-left"></i> Danh sách yêu cầu</a>
+    </div>
+    <div class="col-lg-7">
+        <div class="card-x">
+            <div class="card-head"><h2>Trao đổi &amp; tiến độ</h2></div>
+            <div class="card-body">
+                <ul class="timeline">
+                    @foreach (var u in Model.Updates)
+                    {
+                        <li><div class="fw-semi">@u.Author <span class="small muted fw-normal">· @Format.DateTime(u.At)</span></div><div style="white-space:pre-line">@u.Message</div></li>
+                    }
+                </ul>
+                @if (Model.Status != RepairStatus.Completed)
+                {
+                    <form method="post" asp-action="Comment" asp-route-id="@Model.Id" class="mt-2">
+                        <label class="form-label" for="message">Gửi thêm thông tin</label>
+                        <textarea class="form-control mb-2" id="message" name="message" rows="3" maxlength="1000" required></textarea>
+                        <button class="btn btn-primary btn-sm" type="submit"><i data-lucide="send"></i> Gửi</button>
+                    </form>
+                }
+            </div>
+        </div>
+    </div>
+</div>

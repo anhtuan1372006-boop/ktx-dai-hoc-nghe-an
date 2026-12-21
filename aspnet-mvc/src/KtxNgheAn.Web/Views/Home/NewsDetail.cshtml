@@ -1,0 +1,13 @@
+@model Notification
+@{
+    ViewData["Title"] = Model.Title;
+}
+<div class="container section" style="max-width:820px">
+    <a asp-action="News" class="small"><i data-lucide="arrow-left"></i> Tất cả thông báo</a>
+    <article class="card-x card-body mt-3 p-4">
+        <div class="d-flex gap-2 align-items-center mb-2">@Ui.Badge(Model.Category, "blue")<span class="muted small">@Format.DateTime(Model.CreatedAt)</span></div>
+        <h1 class="h3">@Model.Title</h1>
+        <p class="lead fs-6 muted">@Model.Summary</p>
+        <div style="white-space:pre-line">@Model.Body</div>
+    </article>
+</div>

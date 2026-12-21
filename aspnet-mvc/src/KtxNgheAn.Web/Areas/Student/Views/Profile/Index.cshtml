@@ -1,0 +1,45 @@
+@model ProfileViewModel
+@{
+    ViewData["Title"] = "Hồ sơ cá nhân";
+    var s = (Student)ViewBag.Student;
+    var p = (FeePolicy?)ViewBag.ActivePolicy;
+}
+<div class="row g-3">
+    <div class="col-lg-5">
+        <div class="card-x card-body">
+            <h2 class="h6">Thông tin theo danh sách của trường</h2>
+            <dl class="dl-x">
+                <dt>Mã sinh viên</dt><dd>@s.Id</dd>
+                <dt>Họ tên</dt><dd>@s.FullName</dd>
+                <dt>Giới tính</dt><dd>@(string.IsNullOrEmpty(s.Gender) ? "—" : s.Gender)</dd>
+                <dt>Ngày sinh</dt><dd>@Format.Date(s.DateOfBirth)</dd>
+                <dt>Quốc tịch</dt><dd>@Ui.Nationality(s.Nationality)</dd>
+                <dt>Khoa / lớp</dt><dd>@s.Faculty · @s.ClassName</dd>
+                <dt>Khóa học</dt><dd>@s.Course (@ViewBag.StudyYear)</dd>
+                <dt>Đối tượng</dt><dd>@(p is null ? "Không thuộc diện miễn giảm" : p.Name)</dd>
+                @if (s.ResidenceExpiry is { } exp)
+                {
+                    <dt>Hạn tạm trú</dt>
+                    <dd>@Format.Date(exp)</dd>
+                }
+            </dl>
+            <p class="small muted mt-3 mb-0">Thông tin sai lệch? Liên hệ Phòng Công tác sinh viên để cập nhật danh sách gốc.</p>
+        </div>
+    </div>
+    <div class="col-lg-7">
+        <form method="post" asp-action="Index" class="card-x card-body" novalidate>
+            <h2 class="h6">Thông tin liên hệ</h2>
+            <div asp-validation-summary="ModelOnly" class="flash flash-error"></div>
+            <div class="row g-3">
+                <div class="col-sm-6"><label asp-for="Email" class="form-label"></label><input asp-for="Email" class="form-control" /><span asp-validation-for="Email" class="field-validation-error"></span></div>
+                <div class="col-sm-6"><label asp-for="Phone" class="form-label"></label><input asp-for="Phone" class="form-control" inputmode="tel" /><span asp-validation-for="Phone" class="field-validation-error"></span></div>
+                <div class="col-12 small-caps mt-3">Liên hệ khẩn cấp</div>
+                <div class="col-sm-5"><label asp-for="EmergencyName" class="form-label"></label><input asp-for="EmergencyName" class="form-control" /></div>
+                <div class="col-sm-3"><label asp-for="EmergencyRelation" class="form-label"></label><input asp-for="EmergencyRelation" class="form-control" placeholder="Bố, mẹ…" /></div>
+                <div class="col-sm-4"><label asp-for="EmergencyPhone" class="form-label"></label><input asp-for="EmergencyPhone" class="form-control" inputmode="tel" /><span asp-validation-for="EmergencyPhone" class="field-validation-error"></span></div>
+            </div>
+            <button class="btn btn-primary mt-3" type="submit"><i data-lucide="save"></i> Lưu</button>
+        </form>
+    </div>
+</div>
+@section Scripts { <partial name="_ValidationScriptsPartial" /> }

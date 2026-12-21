@@ -1,0 +1,79 @@
+@model Invoice
+@inject IClock Clock
+@{
+    ViewData["Title"] = "Hóa đơn " + Model.Code;
+    var transferNote = $"KTX {Model.Code} {Model.StudentId}";
+}
+@section Actions { <button class="btn btn-light btn-sm" type="button" data-print><i data-lucide="printer"></i> In hóa đơn</button> }
+<div class="row g-3">
+    <div class="col-lg-7">
+        <div class="card-x card-body invoice-sheet">
+            <div class="d-flex justify-content-between align-items-start mb-3">
+                <div><div class="small-caps">Ký túc xá Trường Đại học Nghệ An</div><h2 class="h4 mb-0">Hóa đơn @Model.Code</h2><div class="muted">Kỳ @Model.Period</div></div>
+                @Ui.Status(Model, Clock.Today)
+            </div>
+            <dl class="dl-x mb-3">
+                <dt>Sinh viên</dt><dd>@Model.Student?.FullName (@Model.StudentId)</dd>
+                <dt>Phòng</dt><dd>@Model.RoomCode</dd>
+                <dt>Hạn thanh toán</dt><dd>@Format.Date(Model.DueDate)</dd>
+                @if (Model.PaymentMethod is { } m)
+                {
+                    <dt>Hình thức</dt>
+                    <dd>@m.Label() @(Model.TransactionRef is null ? "" : "· " + Model.TransactionRef)</dd>
+                }
+                @if (Model.PaidAt is { } paid)
+                {
+                    <dt>Ngày xác nhận</dt>
+                    <dd>@Format.DateTime(paid)</dd>
+                }
+            </dl>
+            <table class="table-x border rounded">
+                <thead><tr><th>Khoản thu</th><th class="text-end">Số tiền</th></tr></thead>
+                <tbody>
+                    @foreach (var it in Model.Items)
+                    {
+                        <tr><td>@it.Name</td><td class="text-end">@Ui.Money(it.Amount)</td></tr>
+                    }
+                    <tr><td class="fw-bold">Tổng cộng</td><td class="text-end fw-bold text-danger fs-5">@Ui.Money(Model.Total)</td></tr>
+                </tbody>
+            </table>
+            @if (!string.IsNullOrEmpty(Model.AdminNote))
+            {
+                <div class="note-box mt-3"><b>Ghi chú của Ban quản lý:</b> @Model.AdminNote</div>
+            }
+        </div>
+    </div>
+    <div class="col-lg-5 no-print">
+        @if (Model.Status == InvoiceStatus.Unpaid)
+        {
+            <form method="post" asp-action="Pay" asp-route-id="@Model.Id" class="card-x card-body">
+                <h2 class="h6">Báo đã thanh toán</h2>
+                <p class="small muted">Chuyển khoản vào tài khoản thu của Trường theo thông báo của Phòng Kế hoạch – Tài chính, ghi đúng nội dung bên dưới, rồi nhập mã giao dịch để Ban quản lý đối soát.</p>
+                <div class="note-box mb-3">Nội dung chuyển khoản: <b class="user-select-all">@transferNote</b><br />Số tiền: <b>@Ui.Money(Model.Total)</b></div>
+                <label class="form-label" for="Method">Hình thức</label>
+                <select class="form-select mb-2" id="Method" name="Method">
+                    <option value="@((int)PaymentMethod.BankTransfer)">@PaymentMethod.BankTransfer.Label()</option>
+                    <option value="@((int)PaymentMethod.EWallet)">@PaymentMethod.EWallet.Label()</option>
+                    <option value="@((int)PaymentMethod.Counter)">@PaymentMethod.Counter.Label()</option>
+                </select>
+                <label class="form-label" for="TransactionRef">Mã giao dịch / số biên lai</label>
+                <input class="form-control mb-1" id="TransactionRef" name="TransactionRef" maxlength="40" pattern="[A-Za-z0-9._/\-]{4,40}" placeholder="VD: FT26350123456" />
+                <div class="small muted mb-3">Nộp tại quầy thì có thể để trống.</div>
+                <button class="btn btn-primary w-100" type="submit"><i data-lucide="send"></i> Gửi xác nhận thanh toán</button>
+            </form>
+        }
+        else if (Model.Status == InvoiceStatus.AwaitingConfirmation)
+        {
+            <div class="card-x card-body"><h2 class="h6"><i data-lucide="scan-search"></i> Đang chờ đối soát</h2><p class="mb-0 small">Bạn đã báo thanh toán lúc @Format.DateTime(Model.SubmittedAt). Ban quản lý sẽ xác nhận trong 1–2 ngày làm việc.</p></div>
+        }
+        else if (Model.PaymentMethod == PaymentMethod.Exempt)
+        {
+            <div class="card-x card-body"><h2 class="h6"><i data-lucide="hand-heart"></i> Được miễn</h2><p class="mb-0 small">Kỳ này bạn không phải nộp tiền theo chính sách miễn giảm.</p></div>
+        }
+        else
+        {
+            <div class="card-x card-body"><h2 class="h6 text-success"><i data-lucide="badge-check"></i> Đã thanh toán</h2><p class="mb-0 small">Cảm ơn bạn đã thanh toán đúng hạn.</p></div>
+        }
+        <a class="btn btn-light mt-3" asp-action="Index"><i data-lucide="arrow-left"></i> Tất cả hóa đơn</a>
+    </div>
+</div>

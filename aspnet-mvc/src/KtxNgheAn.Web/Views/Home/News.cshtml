@@ -1,0 +1,22 @@
+@model Paged<Notification>
+@{
+    ViewData["Title"] = "Thông báo";
+}
+<div class="container section" style="max-width:900px">
+    <h1 class="h2 mb-3">Thông báo của Ban quản lý</h1>
+    <div class="card-x">
+        @if (Model.Items.Count == 0)
+        {
+            <div class="empty"><i data-lucide="inbox"></i>Chưa có thông báo.</div>
+        }
+        @foreach (var n in Model.Items)
+        {
+            <a class="d-block p-3 border-bottom text-reset" asp-action="NewsDetail" asp-route-id="@n.Id">
+                <div class="d-flex gap-2 align-items-center mb-1">@Ui.Badge(n.Category, "blue")<span class="muted small">@Format.DateTime(n.CreatedAt)</span></div>
+                <div class="fw-semi">@n.Title</div>
+                <div class="muted small">@n.Summary</div>
+            </a>
+        }
+        <partial name="_Pager" model="Ui.Pager(Model)" />
+    </div>
+</div>

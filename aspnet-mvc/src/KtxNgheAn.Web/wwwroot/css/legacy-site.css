@@ -1,0 +1,19 @@
+/* Bổ sung nhỏ cho bố cục kiểu cũ trên ASP.NET Core MVC. */
+.skip-link { position: absolute; left: -9999px; top: 8px; z-index: 1000; background: #fff; color: #0b2a5b; padding: 10px 16px; border-radius: 10px; font-weight: 600; }
+.skip-link:focus { left: 12px; }
+.legacy-home #main { display: block; }
+.legacy-home .hcard-ph { display: block; }
+.legacy-home .momcard { text-decoration: none; }
+.nf-soc { width: 42px; height: 42px; border-radius: 50%; border: 1.5px solid rgba(255,255,255,.55); color: #fff; display: inline-grid; place-items: center; }
+.nf-soc .lc { width: 18px; height: 18px; }
+.legacy-home .faq a, .legacy-home .psec-d a { color: var(--red); font-weight: 600; }
+.pol-tiles .rtile b { line-height: 1.35; }
+html { scroll-behavior: smooth; }
+section[id], #tien-ich { scroll-margin-top: 96px; }
+
+/* Đầu trang / chân trang kiểu cũ đặt trên các trang Bootstrap. */
+.bs-page .pub-h a, .bs-page .nfoot a { text-decoration: none; }
+.bs-page .pub-h { position: sticky; top: 0; z-index: 50; box-shadow: 0 1px 0 rgba(11,42,91,.06); }
+.bs-page .nfoot { margin-top: 48px; }
+.bs-page .nfoot h4 { font-size: 16px; }
+.bs-page .nfoot p { margin-bottom: 0; }

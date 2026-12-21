@@ -28,6 +28,22 @@ def healthy(port):
         return False
 
 
+def reachable(url):
+    # Checks the public tunnel end to end, the way the website reaches the API.
+    try:
+        request = urllib.request.Request(url + '/api/health', headers={'User-Agent': 'ktx-service'})
+        with urllib.request.urlopen(request, timeout=15) as response:
+            return json.load(response).get('project') == 'ktx-nghe-an'
+    except Exception:
+        return False
+
+
+# Quick tunnels expire on Cloudflare's side while cloudflared keeps retrying forever.
+DEAD_TUNNEL = re.compile(r'Tunnel not found', re.I)
+PUBLIC_CHECK_EVERY = 60
+PUBLIC_FAILURES_LIMIT = 4
+
+
 def write_config(url):
     cfg = config()
     cfg['public_api_url'] = url
@@ -54,14 +70,22 @@ def main(publish_address):
     logging.basicConfig(filename=RUNTIME / 'service.log', level=logging.INFO,
                         format='%(asctime)s %(levelname)s %(message)s', encoding='utf8')
     (RUNTIME / 'service.pid').write_text(str(os.getpid()), encoding='ascii')
-    cfg = config(); initialize(cfg)
+    for sig in (signal.SIGINT, signal.SIGTERM):
+        signal.signal(sig, lambda *_: stop.set())
+    cfg = config()
+    # At Windows logon SQL Server Express can need minutes to start; wait instead of exiting.
+    while not stop.is_set():
+        try:
+            initialize(cfg)
+            break
+        except Exception:
+            logging.exception('SQL Server not ready yet; retrying in 15 s')
+            stop.wait(15)
     binary = RUNTIME / 'cloudflared.exe'
     if not binary.exists():
         raise RuntimeError('Official cloudflared binary is missing')
     api = None
     tunnel = None
-    for sig in (signal.SIGINT, signal.SIGTERM):
-        signal.signal(sig, lambda *_: stop.set())
     try:
         while not stop.is_set():
             if not healthy(cfg['port']):
@@ -79,21 +103,24 @@ def main(publish_address):
                     stop.wait(15)
                     continue
             url_ready = threading.Event()
+            tunnel_dead = threading.Event()
             url_box = []
             tunnel = subprocess.Popen([str(binary), 'tunnel', '--url',
                 'http://127.0.0.1:' + str(cfg['port']), '--no-autoupdate'], cwd=ROOT,
                 stdout=subprocess.PIPE, stderr=subprocess.STDOUT, creationflags=FLAGS)
             (RUNTIME / 'tunnel.pid').write_text(str(tunnel.pid), encoding='ascii')
 
-            def read_tunnel(process, addresses, ready):
+            def read_tunnel(process, addresses, ready, dead):
                 for raw in process.stdout:
                     line = raw.decode('utf8', 'replace').strip()
                     logging.info('tunnel: %s', line)
                     match = re.search(r'https://[a-z0-9-]+\.trycloudflare\.com', line)
                     if match and not addresses:
                         addresses.append(match.group()); ready.set()
+                    if addresses and DEAD_TUNNEL.search(line):
+                        dead.set()
 
-            threading.Thread(target=read_tunnel, args=(tunnel, url_box, url_ready), daemon=True).start()
+            threading.Thread(target=read_tunnel, args=(tunnel, url_box, url_ready, tunnel_dead), daemon=True).start()
             for _ in range(60):
                 if url_ready.wait(1) or stop.is_set() or tunnel.poll() is not None:
                     break
@@ -106,9 +133,19 @@ def main(publish_address):
             if sys.stdout:
                 print('KTX HTTPS: ' + url, flush=True)
             published = not publish_address
+            next_public_check, public_failures = time.monotonic() + 90, 0
             while tunnel.poll() is None and not stop.is_set():
                 if not healthy(cfg['port']):
                     break
+                if tunnel_dead.is_set():
+                    logging.warning('Cloudflare dropped tunnel %s; opening a new one', url)
+                    break
+                if time.monotonic() >= next_public_check:
+                    next_public_check = time.monotonic() + PUBLIC_CHECK_EVERY
+                    public_failures = 0 if reachable(url) else public_failures + 1
+                    if public_failures >= PUBLIC_FAILURES_LIMIT:
+                        logging.warning('Tunnel %s unreachable %d times; opening a new one', url, public_failures)
+                        break
                 if not published:
                     try:
                         # No source checkout mutation, force push, credentials file, or database content.
@@ -136,4 +173,9 @@ def main(publish_address):
 if __name__ == '__main__':
     parser = argparse.ArgumentParser()
     parser.add_argument('--publish', action='store_true', help='Refresh only the public API address on gh-pages')
-    main(parser.parse_args().publish)
+    try:
+        main(parser.parse_args().publish)
+    except Exception:
+        # pythonw has no console: keep the reason in service.log.
+        logging.exception('KTX service stopped')
+        raise

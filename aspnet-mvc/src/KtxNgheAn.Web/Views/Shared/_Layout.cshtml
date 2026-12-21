@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@(ViewData["Title"] is string t ? t + " · " : "")Ký túc xá Đại học Nghệ An</title>
+    <meta name="description" content="@(ViewData["Description"] ?? "Hệ thống quản lý ký túc xá Trường Đại học Nghệ An: tra cứu phòng trống, đăng ký lưu trú, hóa đơn và yêu cầu sửa chữa trực tuyến.")" />
+    <link rel="icon" type="image/png" sizes="64x64" href="~/legacy/assets/favicon.png" />
+    <link rel="stylesheet" href="~/lib/fonts/fonts.css" />
+    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/legacy/assets/vendor/fonts.css" />
+    <link rel="stylesheet" href="~/css/legacy-chrome.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/legacy-site.css" asp-append-version="true" />
+    @await RenderSectionAsync("Styles", required: false)
+</head>
+<body class="bs-page">
+    <a class="skip-link" href="#main">Bỏ qua điều hướng</a>
+    <partial name="_LegacyHeader" />
+
+    <main id="main">
+        @RenderBody()
+    </main>
+
+    <partial name="_LegacyFooter" />
+
+    <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="~/lib/lucide/lucide.min.js"></script>
+    <script src="~/js/site.js" asp-append-version="true"></script>
+    <script src="~/js/legacy-site.js" asp-append-version="true"></script>
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

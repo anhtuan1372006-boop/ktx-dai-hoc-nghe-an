@@ -9,6 +9,8 @@ Website quản lý ký túc xá cho một tòa nhà 4 tầng, gồm 35 màn hìn
 
 Trang được phục vụ từ nhánh `gh-pages`, chứa nội dung thư mục `ktx-dist/`, thêm `.nojekyll` và giữ tệp địa chỉ API đang chạy bằng `python tools/publish_pages.py --site`.
 
+Cloudflare Pages (dự án `ktx-dai-hoc-nghe-an`) theo dõi nhánh `gh-pages`: không có lệnh build, thư mục xuất là gốc nhánh. Mỗi lần nhánh này đổi, kể cả khi service cập nhật `api-endpoint.json`, Cloudflare tự đăng lại trang. Địa chỉ cũ trên GitHub Pages tự chuyển sang địa chỉ mới; trang có tên miền riêng nên Google hiện đúng tên trang và icon.
+
 - **Trang công khai (giao diện khách):** trang chủ mới theo ảnh `BỔ SUNG CHỨC NĂNG/Giao diện khách - trang chủ.webp` (loại phòng, phòng sẵn sàng, đời sống KTX, album khoảnh khắc, câu hỏi thường gặp), tiện ích, sự kiện (sinh viên đăng ký tham gia), hướng dẫn & hỏi đáp (gửi câu hỏi cho Ban quản lý), tra cứu hồ sơ không cần đăng nhập, tìm phòng, chi tiết phòng và chọn giường, đăng nhập, đăng ký, quên mật khẩu.
 - **v15 – Xác minh sinh viên, chống hồ sơ ảo và mạo danh (`js/v15-xacminh-core.js`, `js/v15-xacminh.js`, `css/v15.css`):** bỏ form tự khai họ tên, email để tạo tài khoản. Sinh viên chỉ kích hoạt tài khoản đã có trong danh sách của trường, bằng mã gửi tới email trường hoặc số điện thoại trong hồ sơ. Đăng ký phòng trực tuyến chỉ là giữ chỗ; quyền cư trú chỉ kích hoạt khi cán bộ đối chiếu CCCD gắn chip với người thật. Ban quản lý có trang **Xác minh**. Xem mục [Xác minh sinh viên](#xác-minh-sinh-viên-và-chống-giả-mạo-v15).
 - **v14 – Logo NAU, dữ liệu mẫu và dịch vụ KTX (`css/v14.css`, `js/v14-dichvu.js`, `assets/brand/`):**

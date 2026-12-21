@@ -1,0 +1,72 @@
+@model List<StayApplication>
+@{
+    ViewData["Title"] = "Hồ sơ lưu trú";
+    int queue = ViewBag.QueuePosition;
+}
+@section Actions { <a class="btn btn-primary btn-sm" asp-area="" asp-controller="Rooms" asp-action="Index" asp-route-onlyAvailable="true"><i data-lucide="file-plus-2"></i> Đăng ký mới</a> }
+@if (Model.Count == 0)
+{
+    <div class="card-x empty"><i data-lucide="folder-open"></i>Bạn chưa nộp hồ sơ nào. Hãy chọn phòng còn giường trống để đăng ký.</div>
+}
+@foreach (var a in Model)
+{
+    <div class="card-x mb-3">
+        <div class="card-head">
+            <h2>@a.Code · @a.Type</h2>
+            @Ui.Status(a.Status)
+        </div>
+        <div class="card-body">
+            <div class="row g-3">
+                <div class="col-md-6">
+                    <dl class="dl-x">
+                        <dt>Phòng / giường</dt><dd><a asp-area="" asp-controller="Rooms" asp-action="Details" asp-route-code="@a.RoomCode">@a.RoomCode</a> / giường @a.BedNumber</dd>
+                        <dt>Năm học</dt><dd>@a.Term</dd>
+                        <dt>Ngày nộp</dt><dd>@Format.DateTime(a.SubmittedAt)</dd>
+                        @if (!string.IsNullOrEmpty(a.StudentNote))
+                        {
+                            <dt>Ghi chú của bạn</dt>
+                            <dd>@a.StudentNote</dd>
+                        }
+                        @if (!string.IsNullOrEmpty(a.AdminNote))
+                        {
+                            <dt>Ban quản lý</dt>
+                            <dd>@a.AdminNote</dd>
+                        }
+                    </dl>
+                    @if (a.Status == ApplicationStatus.Pending && queue > 0)
+                    {
+                        <div class="note-box mt-3"><i data-lucide="list-ordered"></i> Hồ sơ của bạn đang ở vị trí <b>@queue</b> trong hàng chờ duyệt.</div>
+                    }
+                    @if (a.Status == ApplicationStatus.NeedsMoreInfo)
+                    {
+                        <form method="post" asp-action="Supplement" asp-route-id="@a.Id" class="mt-3">
+                            <label class="form-label" for="note-@a.Id">Nội dung bổ sung</label>
+                            <textarea class="form-control mb-2" id="note-@a.Id" name="note" rows="3" maxlength="500" required></textarea>
+                            <button class="btn btn-primary btn-sm" type="submit"><i data-lucide="send"></i> Gửi bổ sung</button>
+                        </form>
+                    }
+                    @if (a.Status is ApplicationStatus.Pending or ApplicationStatus.NeedsMoreInfo)
+                    {
+                        <form method="post" asp-action="Cancel" asp-route-id="@a.Id" class="mt-2" data-confirm="Hủy hồ sơ @a.Code? Giường đã chọn sẽ được trả lại cho người khác.">
+                            <button class="btn btn-light btn-sm text-danger" type="submit"><i data-lucide="x"></i> Hủy hồ sơ</button>
+                        </form>
+                    }
+                </div>
+                <div class="col-md-6">
+                    <div class="small-caps mb-2">Tiến trình</div>
+                    <ul class="timeline">
+                        @foreach (var e in a.Events.OrderByDescending(e => e.At))
+                        {
+                            <li><div class="fw-semi">@e.Title</div><div class="small muted">@Format.DateTime(e.At)</div>
+                            @if (!string.IsNullOrEmpty(e.Detail))
+                            {
+                                <div class="small">@e.Detail</div>
+                            }
+                            </li>
+                        }
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </div>
+}

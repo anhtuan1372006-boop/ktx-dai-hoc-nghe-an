@@ -1,0 +1,33 @@
+@model List<Invoice>
+@inject IClock Clock
+@{
+    ViewData["Title"] = "Hóa đơn của tôi";
+    var today = Clock.Today;
+}
+<div class="row g-3 mb-3">
+    <div class="col-md-4"><div class="card-x stat"><div class="stat-icon amber"><i data-lucide="hourglass"></i></div><div><div class="value">@Ui.Money(Model.Where(i => i.Status == InvoiceStatus.Unpaid).Sum(i => i.Total))</div><div class="label">Chưa thanh toán</div></div></div></div>
+    <div class="col-md-4"><div class="card-x stat"><div class="stat-icon blue"><i data-lucide="scan-search"></i></div><div><div class="value">@Model.Count(i => i.Status == InvoiceStatus.AwaitingConfirmation)</div><div class="label">Đang chờ đối soát</div></div></div></div>
+    <div class="col-md-4"><div class="card-x stat"><div class="stat-icon green"><i data-lucide="badge-check"></i></div><div><div class="value">@Ui.Money(Model.Where(i => i.Status == InvoiceStatus.Paid).Sum(i => i.Total))</div><div class="label">Đã thanh toán</div></div></div></div>
+</div>
+<div class="card-x">
+    @if (Model.Count == 0)
+    {
+        <div class="empty"><i data-lucide="receipt"></i>Chưa có hóa đơn nào.</div>
+    }
+    else
+    {
+        <div class="table-wrap"><table class="table-x">
+            <thead><tr><th>Mã hóa đơn</th><th>Kỳ</th><th>Phòng</th><th>Hạn thanh toán</th><th class="text-end">Số tiền</th><th>Trạng thái</th><th></th></tr></thead>
+            <tbody>
+            @foreach (var i in Model)
+            {
+                <tr>
+                    <td class="fw-semi">@i.Code</td><td>@i.Period</td><td>@i.RoomCode</td><td>@Format.Date(i.DueDate)</td>
+                    <td class="text-end fw-semi">@Ui.Money(i.Total)</td><td>@Ui.Status(i, today)</td>
+                    <td class="text-end"><a class="btn btn-sm @(i.Status == InvoiceStatus.Unpaid ? "btn-primary" : "btn-light")" asp-action="Details" asp-route-id="@i.Id">@(i.Status == InvoiceStatus.Unpaid ? "Thanh toán" : "Xem")</a></td>
+                </tr>
+            }
+            </tbody>
+        </table></div>
+    }
+</div>

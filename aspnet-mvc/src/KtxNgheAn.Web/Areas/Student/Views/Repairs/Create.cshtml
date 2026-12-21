@@ -1,0 +1,36 @@
+@model RepairCreateViewModel
+@{
+    ViewData["Title"] = "Gửi yêu cầu sửa chữa";
+}
+<form method="post" asp-action="Create" class="card-x card-body" style="max-width:720px" novalidate>
+    <div asp-validation-summary="ModelOnly" class="flash flash-error"></div>
+    <div class="mb-3">
+        <label asp-for="Title" class="form-label"></label>
+        <input asp-for="Title" class="form-control" placeholder="VD: Bóng đèn nhà vệ sinh bị cháy" />
+        <span asp-validation-for="Title" class="field-validation-error"></span>
+    </div>
+    <div class="row g-3 mb-3">
+        <div class="col-sm-6">
+            <label asp-for="Category" class="form-label"></label>
+            <select asp-for="Category" class="form-select">
+                <option value="">— Chọn —</option>
+                @foreach (var c in RepairService.Categories)
+                {
+                    <option value="@c">@c</option>
+                }
+            </select>
+            <span asp-validation-for="Category" class="field-validation-error"></span>
+        </div>
+        <div class="col-sm-6">
+            <label asp-for="Priority" class="form-label"></label>
+            <select asp-for="Priority" class="form-select" asp-items="Ui.EnumOptions<RepairPriority>(Model.Priority)"></select>
+        </div>
+    </div>
+    <div class="mb-3">
+        <label asp-for="Description" class="form-label"></label>
+        <textarea asp-for="Description" class="form-control" rows="5" placeholder="Mô tả vị trí, hiện tượng, thời gian thuận tiện để kỹ thuật vào phòng…"></textarea>
+        <span asp-validation-for="Description" class="field-validation-error"></span>
+    </div>
+    <div class="d-flex gap-2"><button class="btn btn-primary" type="submit"><i data-lucide="send"></i> Gửi yêu cầu</button><a class="btn btn-light" asp-action="Index">Hủy</a></div>
+</form>
+@section Scripts { <partial name="_ValidationScriptsPartial" /> }

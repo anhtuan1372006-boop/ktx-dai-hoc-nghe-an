@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://anhtuan1372006-boop.github.io/ktx-dai-hoc-nghe-an/sitemap.xml

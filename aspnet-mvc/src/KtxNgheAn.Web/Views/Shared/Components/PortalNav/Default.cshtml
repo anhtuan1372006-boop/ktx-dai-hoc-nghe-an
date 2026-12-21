@@ -1,0 +1,38 @@
+@model KtxNgheAn.Web.ViewComponents.PortalNavModel
+@{
+    string A(string c) => Ui.Active(ViewContext, c);
+    IHtmlContent Count(int n) => n > 0 ? new HtmlString($"<span class=\"count\">{n}</span>") : HtmlString.Empty;
+}
+@using Microsoft.AspNetCore.Html
+<nav>
+    @if (Model.IsAdmin)
+    {
+        <a class="nav-item @A("Dashboard")" asp-area="Admin" asp-controller="Dashboard" asp-action="Index"><i data-lucide="layout-dashboard"></i> Tổng quan</a>
+        <div class="nav-group">Lưu trú</div>
+        <a class="nav-item @A("Applications")" asp-area="Admin" asp-controller="Applications" asp-action="Index"><i data-lucide="file-check-2"></i> Hồ sơ đăng ký @Count(Model.PendingApplications)</a>
+        <a class="nav-item @A("Students")" asp-area="Admin" asp-controller="Students" asp-action="Index"><i data-lucide="users"></i> Sinh viên</a>
+        <a class="nav-item @A("Rooms")" asp-area="Admin" asp-controller="Rooms" asp-action="Index"><i data-lucide="bed-double"></i> Phòng &amp; giường</a>
+        <a class="nav-item @A("Contracts")" asp-area="Admin" asp-controller="Contracts" asp-action="Index"><i data-lucide="file-signature"></i> Hợp đồng</a>
+        <a class="nav-item @A("FeePolicies")" asp-area="Admin" asp-controller="FeePolicies" asp-action="Index"><i data-lucide="hand-heart"></i> Đối tượng ưu tiên</a>
+        <div class="nav-group">Tài chính</div>
+        <a class="nav-item @A("Billing")" asp-area="Admin" asp-controller="Billing" asp-action="Index"><i data-lucide="gauge"></i> Điện nước &amp; lập hóa đơn</a>
+        <a class="nav-item @A("Invoices")" asp-area="Admin" asp-controller="Invoices" asp-action="Index"><i data-lucide="receipt"></i> Hóa đơn @Count(Model.AwaitingPayments)</a>
+        <div class="nav-group">Vận hành</div>
+        <a class="nav-item @A("Repairs")" asp-area="Admin" asp-controller="Repairs" asp-action="Index"><i data-lucide="wrench"></i> Sửa chữa @Count(Model.OpenRepairs)</a>
+        <a class="nav-item @A("Notifications")" asp-area="Admin" asp-controller="Notifications" asp-action="Index"><i data-lucide="megaphone"></i> Thông báo</a>
+        <a class="nav-item @A("Contacts")" asp-area="Admin" asp-controller="Contacts" asp-action="Index"><i data-lucide="inbox"></i> Lời nhắn liên hệ @Count(Model.NewNotifications)</a>
+        <a class="nav-item @A("Reports")" asp-area="Admin" asp-controller="Reports" asp-action="Index"><i data-lucide="chart-column"></i> Báo cáo thống kê</a>
+        <a class="nav-item @A("Audit")" asp-area="Admin" asp-controller="Audit" asp-action="Index"><i data-lucide="history"></i> Nhật ký thao tác</a>
+    }
+    else
+    {
+        <a class="nav-item @A("Dashboard")" asp-area="Student" asp-controller="Dashboard" asp-action="Index"><i data-lucide="layout-dashboard"></i> Tổng quan</a>
+        <a class="nav-item @A("Applications")" asp-area="Student" asp-controller="Applications" asp-action="Index"><i data-lucide="file-check-2"></i> Hồ sơ lưu trú</a>
+        <a class="nav-item" asp-area="" asp-controller="Rooms" asp-action="Index" asp-route-onlyAvailable="true"><i data-lucide="search"></i> Tìm phòng trống</a>
+        <a class="nav-item @A("Invoices")" asp-area="Student" asp-controller="Invoices" asp-action="Index"><i data-lucide="receipt"></i> Hóa đơn @Count(Model.UnpaidInvoices)</a>
+        <a class="nav-item @A("Repairs")" asp-area="Student" asp-controller="Repairs" asp-action="Index"><i data-lucide="wrench"></i> Sửa chữa @Count(Model.OpenRepairs)</a>
+        <a class="nav-item @A("Notifications")" asp-area="Student" asp-controller="Notifications" asp-action="Index"><i data-lucide="bell"></i> Thông báo @Count(Model.NewNotifications)</a>
+        <a class="nav-item @A("Profile")" asp-area="Student" asp-controller="Profile" asp-action="Index"><i data-lucide="user-round"></i> Hồ sơ cá nhân</a>
+        <a class="nav-item" asp-area="" asp-controller="Home" asp-action="Rules"><i data-lucide="scroll-text"></i> Nội quy</a>
+    }
+</nav>

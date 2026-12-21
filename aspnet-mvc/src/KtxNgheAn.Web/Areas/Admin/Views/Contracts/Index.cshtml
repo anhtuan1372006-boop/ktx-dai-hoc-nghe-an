@@ -1,0 +1,80 @@
+@model ContractIndexViewModel
+@{
+    ViewData["Title"] = "Hợp đồng lưu trú";
+    var here = Context.Request.Path + Context.Request.QueryString;
+}
+<div class="card-x">
+    <div class="tabs">
+        <a class="@(Model.Status is null && !Model.ExpiringOnly ? "active" : "")" asp-action="Index">Còn hiệu lực</a>
+        <a class="@(Model.ExpiringOnly ? "active" : "")" asp-action="Index" asp-route-expiring="true">Sắp hết hạn (30 ngày)</a>
+        @foreach (var s in Enum.GetValues<ContractStatus>())
+        {
+            <a class="@(Model.Status == s ? "active" : "")" asp-action="Index" asp-route-status="@s">@s.Label()</a>
+        }
+    </div>
+    <form method="get" class="filters">
+        <input type="hidden" name="status" value="@Model.Status" />
+        @if (Model.ExpiringOnly)
+        {
+            <input type="hidden" name="expiring" value="true" />
+        }
+        <div><label class="form-label" for="q">Tìm kiếm</label><input class="form-control" id="q" name="q" value="@Model.Q" placeholder="Mã HĐ, mã SV, họ tên, phòng" /></div>
+        <button class="btn btn-primary" type="submit"><i data-lucide="search"></i> Tìm</button>
+    </form>
+    @if (Model.Result.Total == 0)
+    {
+        <div class="empty"><i data-lucide="inbox"></i>Không có hợp đồng.</div>
+    }
+    else
+    {
+        <div class="table-wrap"><table class="table-x">
+            <thead><tr><th>Hợp đồng</th><th>Sinh viên</th><th>Phòng</th><th>Thời hạn</th><th class="text-end">Phí/tháng</th><th>Trạng thái</th><th style="min-width:260px">Thao tác</th></tr></thead>
+            <tbody>
+            @foreach (var c in Model.Result.Items)
+            {
+                var left = c.EndDate.DayNumber - Model.Today.DayNumber;
+                <tr>
+                    <td class="fw-semi">@c.Code<div class="small muted">@c.Term</div></td>
+                    <td><a asp-controller="Students" asp-action="Details" asp-route-id="@c.StudentId">@c.Student?.FullName</a><div class="small muted">@c.StudentId</div></td>
+                    <td>@c.RoomCode / @c.BedNumber</td>
+                    <td class="small">@Format.Date(c.StartDate) – @Format.Date(c.EndedDate ?? c.EndDate)
+                        @if (ContractService.LiveStatuses.Contains(c.Status) && left <= 30)
+                        {
+                            <div>@Ui.Badge(left < 0 ? "Đã quá hạn" : $"Còn {left} ngày", "amber")</div>
+                        }
+                    </td>
+                    <td class="text-end">@Ui.Money(c.MonthlyFee)</td>
+                    <td>@Ui.Status(c.Status)</td>
+                    <td>
+                        @if (c.Status == ContractStatus.AwaitingHandover)
+                        {
+                            <form method="post" asp-action="HandOver" asp-route-id="@c.Id" class="d-flex gap-1">
+                                <input type="hidden" name="returnUrl" value="@here" />
+                                <input class="form-control form-control-sm" type="date" name="date" value="@Model.Today.ToString("yyyy-MM-dd")" required aria-label="Ngày bàn giao" />
+                                <button class="btn btn-sm btn-primary text-nowrap" type="submit">Bàn giao</button>
+                            </form>
+                        }
+                        else if (c.Status is ContractStatus.Active or ContractStatus.Extended)
+                        {
+                            <details>
+                                <summary class="small text-primary" style="cursor:pointer">Gia hạn / trả phòng</summary>
+                                <form method="post" asp-action="Extend" asp-route-id="@c.Id" class="d-flex gap-1 mt-2">
+                                    <input type="hidden" name="returnUrl" value="@here" />
+                                    <input class="form-control form-control-sm" type="date" name="newEndDate" value="@c.EndDate.AddYears(1).ToString("yyyy-MM-dd")" required aria-label="Ngày kết thúc mới" />
+                                    <button class="btn btn-sm btn-soft text-nowrap" type="submit">Gia hạn</button>
+                                </form>
+                                <form method="post" asp-action="End" asp-route-id="@c.Id" class="d-flex gap-1 mt-1" data-confirm="Kết thúc hợp đồng @c.Code và trả giường?">
+                                    <input type="hidden" name="returnUrl" value="@here" />
+                                    <input class="form-control form-control-sm" type="date" name="date" value="@Model.Today.ToString("yyyy-MM-dd")" required aria-label="Ngày trả phòng" />
+                                    <button class="btn btn-sm btn-light text-danger text-nowrap" type="submit">Trả phòng</button>
+                                </form>
+                            </details>
+                        }
+                    </td>
+                </tr>
+            }
+            </tbody>
+        </table></div>
+    }
+    <partial name="_Pager" model="Ui.Pager(Model.Result)" />
+</div>

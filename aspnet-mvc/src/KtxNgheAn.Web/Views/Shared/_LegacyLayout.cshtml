@@ -1,0 +1,37 @@
+@{
+    // Bố cục của trang chủ: dùng nguyên bộ CSS của bản web cũ (ktx-website) thay cho Bootstrap.
+    string[] css = ["styles", "dark", "v8-fx", "v11", "v12-cinema", "v13-home", "v14", "v15", "sql-api"];
+}
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>@(ViewData["Title"] is string t ? t + " · " : "")Hệ thống ký túc xá trường Đại học Nghệ An</title>
+    <meta name="description" content="@(ViewData["Description"] ?? "Hệ thống ký túc xá trường Đại học Nghệ An hỗ trợ tìm phòng, đăng ký lưu trú, tra cứu hồ sơ, theo dõi hóa đơn và gửi yêu cầu sửa chữa trực tuyến.")" />
+    <meta name="theme-color" content="#dc1f2e" />
+    <link rel="icon" type="image/png" sizes="64x64" href="~/legacy/assets/favicon.png" />
+    <link rel="preload" as="image" href="/legacy/assets/home/hero-2x.webp" />
+    <link rel="stylesheet" href="~/legacy/assets/vendor/fonts.css" />
+    @foreach (var c in css)
+    {
+        <link rel="stylesheet" href="~/legacy/css/@(c).css" asp-append-version="true" />
+    }
+    <link rel="stylesheet" href="~/css/legacy-site.css" asp-append-version="true" />
+    @await RenderSectionAsync("Styles", required: false)
+</head>
+<body class="legacy-home">
+    <a class="skip-link" href="#main">Bỏ qua điều hướng</a>
+    <div id="app">
+        <partial name="_LegacyHeader" />
+        <main id="main">
+            @RenderBody()
+        </main>
+        @await RenderSectionAsync("Cta", required: false)
+        <partial name="_LegacyFooter" />
+    </div>
+    <script src="~/lib/lucide/lucide.min.js"></script>
+    <script src="~/js/legacy-site.js" asp-append-version="true"></script>
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

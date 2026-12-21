@@ -1,0 +1,21 @@
+@model FeePolicyForm
+@{
+    ViewData["Title"] = Model.Id == 0 ? "Thêm đối tượng ưu tiên" : "Sửa đối tượng ưu tiên";
+}
+<form method="post" asp-action="Edit" class="card-x card-body" style="max-width:760px" novalidate>
+    <div asp-validation-summary="ModelOnly" class="flash flash-error"></div>
+    <input type="hidden" asp-for="Id" />
+    <div class="mb-3"><label asp-for="Name" class="form-label"></label><input asp-for="Name" class="form-control" /><span asp-validation-for="Name" class="field-validation-error"></span></div>
+    <div class="mb-3"><label asp-for="Description" class="form-label"></label><textarea asp-for="Description" class="form-control" rows="2"></textarea></div>
+    <div class="row g-3 mb-3">
+        <div class="col-sm-4"><label asp-for="RoomFeeDiscountPercent" class="form-label"></label><input asp-for="RoomFeeDiscountPercent" class="form-control" type="number" min="0" max="100" /><span asp-validation-for="RoomFeeDiscountPercent" class="field-validation-error"></span></div>
+        <div class="col-sm-4"><label asp-for="AllocationPriority" class="form-label"></label><input asp-for="AllocationPriority" class="form-control" type="number" min="0" max="10" /><span asp-validation-for="AllocationPriority" class="field-validation-error"></span></div>
+        <div class="col-sm-4 d-flex flex-column justify-content-end gap-1">
+            <div class="form-check"><input asp-for="ExemptUtilities" class="form-check-input" /><label asp-for="ExemptUtilities" class="form-check-label"></label></div>
+            <div class="form-check"><input asp-for="IsActive" class="form-check-input" /><label asp-for="IsActive" class="form-check-label"></label></div>
+        </div>
+    </div>
+    <div class="mb-3"><label asp-for="RequiredEvidence" class="form-label"></label><input asp-for="RequiredEvidence" class="form-control" /></div>
+    <div class="d-flex gap-2"><button class="btn btn-primary" type="submit"><i data-lucide="save"></i> Lưu</button><a class="btn btn-light" asp-action="Index">Hủy</a></div>
+</form>
+@section Scripts { <partial name="_ValidationScriptsPartial" /> }

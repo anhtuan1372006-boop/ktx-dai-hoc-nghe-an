@@ -1,0 +1,69 @@
+@model RoomIndexViewModel
+@{
+    ViewData["Title"] = "Phòng ở";
+    var s = Model.Search;
+}
+<div class="container section">
+    <div class="section-title">
+        <div><div class="small-caps">Tra cứu</div><h1 class="h2 mb-0">Phòng ở và giường trống</h1></div>
+        <div class="muted">@Model.Rooms.Count phòng · còn @Model.Rooms.Sum(r => r.Free) giường trống</div>
+    </div>
+    <form method="get" class="card-x mb-4">
+        <div class="filters">
+            <div><label class="form-label" for="keyword">Mã phòng</label><input class="form-control" id="keyword" name="keyword" value="@s.Keyword" placeholder="VD: A302" maxlength="10" /></div>
+            <div>
+                <label class="form-label" for="floor">Tầng</label>
+                <select class="form-select" id="floor" name="floor" data-autosubmit>
+                    <option value="">Tất cả</option>
+                    @foreach (var f in Model.Floors)
+                    {
+                        <option value="@f" selected="@(s.Floor == f)">Tầng @f</option>
+                    }
+                </select>
+            </div>
+            <div>
+                <label class="form-label" for="beds">Loại phòng</label>
+                <select class="form-select" id="beds" name="beds" data-autosubmit>
+                    <option value="">Tất cả</option>
+                    @foreach (var b in Model.BedSizes)
+                    {
+                        <option value="@b" selected="@(s.Beds == b)">@b giường</option>
+                    }
+                </select>
+            </div>
+            <div>
+                <label class="form-label" for="amenity">Tiện ích</label>
+                <select class="form-select" id="amenity" name="amenity" data-autosubmit>
+                    <option value="">Tất cả</option>
+                    @foreach (var a in Model.Amenities)
+                    {
+                        <option value="@a.Code" selected="@(s.Amenity == a.Code)">@a.Name</option>
+                    }
+                </select>
+            </div>
+            <div>
+                <label class="form-label" for="sort">Sắp xếp</label>
+                <select class="form-select" id="sort" name="sort" data-autosubmit>
+                    <option value="code" selected="@(s.Sort == "code")">Theo tầng, mã phòng</option>
+                    <option value="free" selected="@(s.Sort == "free")">Nhiều giường trống nhất</option>
+                    <option value="price" selected="@(s.Sort == "price")">Giá thấp đến cao</option>
+                </select>
+            </div>
+            <div class="form-check mb-2">
+                <input class="form-check-input" type="checkbox" id="onlyAvailable" name="onlyAvailable" value="true" checked="@s.OnlyAvailable" data-autosubmit />
+                <label class="form-check-label" for="onlyAvailable">Chỉ phòng còn giường</label>
+            </div>
+            <div class="ms-auto d-flex gap-2"><a class="btn btn-light" asp-action="Index">Xóa lọc</a><button class="btn btn-primary" type="submit"><i data-lucide="search"></i> Tìm</button></div>
+        </div>
+    </form>
+    @if (Model.Rooms.Count == 0)
+    {
+        <div class="card-x empty"><i data-lucide="search-x"></i>Không có phòng phù hợp. Hãy bỏ bớt điều kiện lọc.</div>
+    }
+    <div class="row g-3">
+        @foreach (var r in Model.Rooms)
+        {
+            <div class="col-sm-6 col-lg-4 col-xl-3"><partial name="_RoomCard" model="r" /></div>
+        }
+    </div>
+</div>

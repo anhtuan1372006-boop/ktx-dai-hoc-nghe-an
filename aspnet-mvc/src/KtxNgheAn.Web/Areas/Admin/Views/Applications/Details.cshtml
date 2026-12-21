@@ -1,0 +1,97 @@
+@model ApplicationDetailsViewModel
+@{
+    var a = Model.Application;
+    var s = a.Student!;
+    ViewData["Title"] = "Hồ sơ " + a.Code;
+}
+<div class="row g-3">
+    <div class="col-xl-7">
+        <div class="card-x mb-3">
+            <div class="card-head"><h2>@a.Type</h2>@Ui.Status(a.Status)</div>
+            <div class="card-body">
+                <dl class="dl-x">
+                    <dt>Sinh viên</dt><dd><a asp-controller="Students" asp-action="Details" asp-route-id="@s.Id">@s.FullName</a> (@s.Id)</dd>
+                    <dt>Phân loại</dt><dd class="d-flex flex-wrap gap-1">@Ui.Nationality(s.Nationality) @Ui.Badge(Model.StudyYear, "gray") @Ui.Badge(string.IsNullOrEmpty(s.Gender) ? "Chưa rõ giới tính" : s.Gender, "gray")</dd>
+                    <dt>Đối tượng ưu tiên</dt>
+                    <dd>
+                        @if (Model.ActivePolicy is { } p)
+                        {
+                            @Ui.PolicyBadge(p) @Ui.PriorityFlag(p)
+                            <div class="small muted mt-1">@s.PolicyNote</div>
+                        }
+                        else
+                        {
+                            <span>Không</span>
+                        }
+                    </dd>
+                    <dt>Khoa / lớp</dt><dd>@s.Faculty · @s.ClassName</dd>
+                    <dt>Đăng ký</dt><dd>Giường @a.BedNumber phòng <a asp-controller="Rooms" asp-action="Details" asp-route-id="@a.RoomCode">@a.RoomCode</a> · năm học @a.Term</dd>
+                    <dt>Nộp lúc</dt><dd>@Format.DateTime(a.SubmittedAt)</dd>
+                    <dt>Ghi chú của SV</dt><dd>@(string.IsNullOrEmpty(a.StudentNote) ? "—" : a.StudentNote)</dd>
+                    <dt>Ghi chú xử lý</dt><dd>@(string.IsNullOrEmpty(a.AdminNote) ? "—" : a.AdminNote)</dd>
+                </dl>
+                @if (Model.QueuePosition > 0)
+                {
+                    <div class="note-box mt-3"><i data-lucide="list-ordered"></i> Vị trí trong hàng chờ: <b>@Model.QueuePosition</b>@(Model.QueuePosition > 1 ? " — còn hồ sơ ưu tiên hơn hoặc nộp sớm hơn đang chờ." : " — hồ sơ được xét đầu tiên.")</div>
+                }
+            </div>
+        </div>
+        <div class="card-x">
+            <div class="card-head"><h2>Sơ đồ giường phòng @a.RoomCode</h2></div>
+            <div class="card-body">
+                <div class="beds">
+                    @foreach (var b in Model.Beds)
+                    {
+                        <div class="bed @b.State.ToString().ToLowerInvariant()" style="@(b.Number == a.BedNumber ? "box-shadow:0 0 0 3px rgba(220,31,46,.35)" : "")">
+                            <div class="no">Giường @b.Number</div>
+                            <div class="small">@(b.State == BedState.Occupied ? b.StudentName : b.State == BedState.Requested ? (b.Number == a.BedNumber ? "Hồ sơ này" : "Hồ sơ khác") : "Trống")</div>
+                        </div>
+                    }
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-xl-5">
+        @if (a.Status == ApplicationStatus.Pending)
+        {
+            <form method="post" asp-action="Approve" asp-route-id="@a.Id" class="card-x mb-3">
+                <div class="card-head"><h2 class="text-success"><i data-lucide="circle-check"></i> Duyệt &amp; xếp giường</h2></div>
+                <div class="card-body row g-2">
+                    <div class="col-6"><label class="form-label" for="StartDate">Bắt đầu</label><input class="form-control" type="date" id="StartDate" name="StartDate" value="@Model.Approve.StartDate.ToString("yyyy-MM-dd")" required /></div>
+                    <div class="col-6"><label class="form-label" for="EndDate">Kết thúc</label><input class="form-control" type="date" id="EndDate" name="EndDate" value="@Model.Approve.EndDate.ToString("yyyy-MM-dd")" required /></div>
+                    <div class="col-12"><label class="form-label" for="Note">Ghi chú</label><input class="form-control" id="Note" name="Note" maxlength="500" placeholder="Không bắt buộc" /></div>
+                    <div class="col-12"><button class="btn btn-primary w-100" type="submit">Duyệt hồ sơ, tạo hợp đồng</button></div>
+                </div>
+            </form>
+            <form method="post" asp-action="RequestInfo" asp-route-id="@a.Id" class="card-x mb-3">
+                <div class="card-head"><h2><i data-lucide="file-question"></i> Yêu cầu bổ sung</h2></div>
+                <div class="card-body">
+                    <textarea class="form-control mb-2" name="note" rows="2" maxlength="500" required placeholder="VD: Nộp bản sao giấy chứng nhận hộ nghèo để xét miễn giảm"></textarea>
+                    <button class="btn btn-soft" type="submit">Gửi yêu cầu bổ sung</button>
+                </div>
+            </form>
+            <form method="post" asp-action="Reject" asp-route-id="@a.Id" class="card-x mb-3" data-confirm="Từ chối hồ sơ @a.Code?">
+                <div class="card-head"><h2 class="text-danger"><i data-lucide="circle-x"></i> Từ chối</h2></div>
+                <div class="card-body">
+                    <textarea class="form-control mb-2" name="reason" rows="2" maxlength="500" required placeholder="Lý do từ chối (sinh viên sẽ nhận được)"></textarea>
+                    <button class="btn btn-light text-danger" type="submit">Từ chối hồ sơ</button>
+                </div>
+            </form>
+        }
+        <div class="card-x">
+            <div class="card-head"><h2>Lịch sử xử lý</h2></div>
+            <div class="card-body">
+                <ul class="timeline">
+                    @foreach (var e in a.Events.OrderByDescending(e => e.At))
+                    {
+                        <li>
+                            <div class="fw-semi">@e.Title</div>
+                            <div class="small muted">@Format.DateTime(e.At)</div>
+                            <div class="small">@e.Detail</div>
+                        </li>
+                    }
+                </ul>
+            </div>
+        </div>
+    </div>
+</div>

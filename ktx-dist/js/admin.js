@@ -172,7 +172,7 @@
     onMount: (el, close) => el.querySelector('[data-ok]').onclick = () => {
       const v = (id) => el.querySelector(id).value;
       if (!v('#w-title').trim()) return App.toast('Vui l\u00f2ng nh\u1eadp ti\u00eau \u0111\u1ec1 phi\u1ebfu', 'err');
-      const n = Math.max(...K.db.repairs.map((r) => +r.id.slice(3))) + 1; const room = K.room(v('#w-room'));
+      const n = Math.max(0, ...K.db.repairs.map((r) => parseInt(r.id.slice(3), 10) || 0)) + 1; const room = K.room(v('#w-room'));
       const staff = v('#w-staff');
       K.db.repairs.unshift({ id: 'SC-0' + n, title: v('#w-title').trim(), short: v('#w-title').trim(), desc: v('#w-desc').trim() || v('#w-title').trim(), loc: room.code + ' \u00b7 ' + v('#w-spot'), place: 'T\u1ea7ng ' + room.floor, room: room.code, kind: v('#w-kind'), category: v('#w-kind'), prio: v('#w-prio'), status: staff ? 'phan-cong' : 'moi', kdate: K.today(), date: K.now(), staff, dept: 'B\u1ed9 ph\u1eadn k\u1ef9 thu\u1eadt', planDate: v('#w-date') });
       log('T\u1ea1o y\u00eau c\u1ea7u b\u1ea3o tr\u00ec', 'T\u1ea1o phi\u1ebfu SC-0' + n + ' t\u1ea1i ph\u00f2ng ' + room.code, 'wrench'); K.save(); close(); App.toast('\u0110\u00e3 t\u1ea1o phi\u1ebfu c\u00f4ng vi\u1ec7c SC-0' + n);

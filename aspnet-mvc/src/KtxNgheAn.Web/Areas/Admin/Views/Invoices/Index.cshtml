@@ -1,0 +1,73 @@
+@model InvoiceIndexViewModel
+@{
+    ViewData["Title"] = "Hóa đơn";
+    var here = Context.Request.Path + Context.Request.QueryString;
+}
+@section Actions { <a class="btn btn-light btn-sm" asp-action="ExportUnpaid"><i data-lucide="download"></i> Xuất công nợ (CSV)</a> }
+<div class="card-x">
+    <div class="tabs">
+        <a class="@(Model.Status is null && !Model.OverdueOnly && !Model.ExemptOnly ? "active" : "")" asp-action="Index">Tất cả</a>
+        <a class="@(Model.Status == InvoiceStatus.AwaitingConfirmation ? "active" : "")" asp-action="Index" asp-route-status="AwaitingConfirmation">Chờ đối soát</a>
+        <a class="@(Model.Status == InvoiceStatus.Unpaid && !Model.OverdueOnly ? "active" : "")" asp-action="Index" asp-route-status="Unpaid">Chưa thanh toán</a>
+        <a class="@(Model.OverdueOnly ? "active" : "")" asp-action="Index" asp-route-overdue="true">Quá hạn</a>
+        <a class="@(Model.Status == InvoiceStatus.Paid && !Model.ExemptOnly ? "active" : "")" asp-action="Index" asp-route-status="Paid">Đã thanh toán</a>
+        <a class="@(Model.ExemptOnly ? "active" : "")" asp-action="Index" asp-route-exempt="true">Được miễn</a>
+    </div>
+    <form method="get" class="filters">
+        <input type="hidden" name="status" value="@Model.Status" />
+        @if (Model.OverdueOnly)
+        {
+            <input type="hidden" name="overdue" value="true" />
+        }
+        @if (Model.ExemptOnly)
+        {
+            <input type="hidden" name="exempt" value="true" />
+        }
+        <div><label class="form-label" for="q">Tìm kiếm</label><input class="form-control" id="q" name="q" value="@Model.Q" placeholder="Mã HĐ, mã SV, họ tên, phòng" /></div>
+        <div>
+            <label class="form-label" for="period">Kỳ</label>
+            <select class="form-select" id="period" name="period" data-autosubmit>
+                <option value="">Tất cả</option>
+                @foreach (var p in Model.Periods)
+                {
+                    <option value="@p" selected="@(Model.Period == p)">@p</option>
+                }
+            </select>
+        </div>
+        <button class="btn btn-primary" type="submit"><i data-lucide="search"></i> Lọc</button>
+    </form>
+    @if (Model.Result.Total == 0)
+    {
+        <div class="empty"><i data-lucide="inbox"></i>Không có hóa đơn.</div>
+    }
+    else
+    {
+        <div class="table-wrap"><table class="table-x">
+            <thead><tr><th>Hóa đơn</th><th>Sinh viên</th><th>Phòng</th><th>Hạn</th><th class="text-end">Số tiền</th><th>Thanh toán</th><th>Trạng thái</th><th></th></tr></thead>
+            <tbody>
+            @foreach (var i in Model.Result.Items)
+            {
+                <tr>
+                    <td><a asp-action="Details" asp-route-id="@i.Id" class="fw-semi">@i.Code</a><div class="small muted">Kỳ @i.Period</div></td>
+                    <td><a asp-controller="Students" asp-action="Details" asp-route-id="@i.StudentId">@i.Student?.FullName</a><div class="small muted">@i.StudentId</div></td>
+                    <td>@i.RoomCode</td>
+                    <td class="small">@Format.Date(i.DueDate)</td>
+                    <td class="text-end fw-semi">@Ui.Money(i.Total)</td>
+                    <td class="small">@(i.PaymentMethod?.Label() ?? "—")<div class="muted">@i.TransactionRef</div></td>
+                    <td>@Ui.Status(i, Model.Today)</td>
+                    <td class="text-end">
+                        @if (i.Status == InvoiceStatus.AwaitingConfirmation)
+                        {
+                            <form method="post" asp-action="Confirm" asp-route-id="@i.Id">
+                                <input type="hidden" name="returnUrl" value="@here" />
+                                <button class="btn btn-sm btn-primary text-nowrap" type="submit"><i data-lucide="check"></i> Xác nhận</button>
+                            </form>
+                        }
+                    </td>
+                </tr>
+            }
+            </tbody>
+        </table></div>
+    }
+    <partial name="_Pager" model="Ui.Pager(Model.Result)" />
+</div>

@@ -144,6 +144,15 @@
   App.refresh = () => { const y = window.scrollY; App.render(App.route); window.scrollTo(0, y); };
   App.state = (k, init) => (App.st[k] = App.st[k] || (typeof init === 'function' ? init() : Object.assign({}, init || {})));
 
+  // mọi ô mật khẩu (đăng nhập, đổi mật khẩu tạm, bảo mật tài khoản…) đều có nút con mắt để xem lại chữ vừa gõ
+  App.addPwEyes = (root) => root.querySelectorAll('input[type=password]').forEach((inp) => {
+    if (inp.closest('.iwrap')?.querySelector('.eye')) return;
+    const wrap = document.createElement('div'); wrap.className = 'iwrap pw';
+    inp.replaceWith(wrap); wrap.appendChild(inp);
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'eye';
+    b.dataset.closed = 'eye-off'; b.dataset.open = 'eye'; b.setAttribute('aria-label', 'Hiện mật khẩu');
+    b.innerHTML = ic('eye-off'); wrap.appendChild(b); App.icons(wrap);
+  });
   App.bindCommon = (root) => {
     root.querySelectorAll('[data-go]').forEach((el) => el.addEventListener('click', (e) => { e.preventDefault(); App.go(el.dataset.go); }));
     root.querySelectorAll('[data-toast]').forEach((el) => el.addEventListener('click', (e) => { e.preventDefault(); App.toast(el.dataset.toast); }));
@@ -157,9 +166,11 @@
       const upd = () => { if (ta.value.length > +ta.dataset.max) ta.value = ta.value.slice(0, +ta.dataset.max); if (c) c.textContent = ta.value.length + '/' + ta.dataset.max; };
       ta.addEventListener('input', upd); upd();
     });
+    App.addPwEyes(root);
     root.querySelectorAll('.eye').forEach((b) => b.addEventListener('click', () => {
       const inp = b.parentElement.querySelector('input');
       inp.type = inp.type === 'password' ? 'text' : 'password';
+      b.setAttribute('aria-label', inp.type === 'password' ? 'Hiện mật khẩu' : 'Ẩn mật khẩu');
       b.innerHTML = ic(inp.type === 'password' ? (b.dataset.closed || 'eye') : (b.dataset.open || 'eye-off')); App.icons(b);
     }));
     const burger = root.querySelector('.burger');

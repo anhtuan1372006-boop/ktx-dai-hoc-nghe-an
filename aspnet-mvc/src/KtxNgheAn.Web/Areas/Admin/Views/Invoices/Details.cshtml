@@ -1,0 +1,57 @@
+@model Invoice
+@inject IClock Clock
+@{
+    ViewData["Title"] = "Hóa đơn " + Model.Code;
+    var s = Model.Student!;
+}
+@section Actions { <button class="btn btn-light btn-sm" type="button" data-print><i data-lucide="printer"></i> In</button> }
+<div class="row g-3">
+    <div class="col-xl-7">
+        <div class="card-x card-body invoice-sheet">
+            <div class="d-flex justify-content-between align-items-start mb-3">
+                <div><div class="small-caps">Ký túc xá Trường Đại học Nghệ An</div><h2 class="h4 mb-0">Hóa đơn @Model.Code</h2><div class="muted">Kỳ @Model.Period · phòng @Model.RoomCode</div></div>
+                @Ui.Status(Model, Clock.Today)
+            </div>
+            <dl class="dl-x mb-3">
+                <dt>Sinh viên</dt><dd><a asp-controller="Students" asp-action="Details" asp-route-id="@s.Id">@s.FullName</a> (@s.Id)</dd>
+                <dt>Đối tượng</dt><dd>@(s.FeePolicy is null ? "Không" : s.FeePolicy.Name)</dd>
+                <dt>Hạn thanh toán</dt><dd>@Format.Date(Model.DueDate)</dd>
+                <dt>Hình thức</dt><dd>@(Model.PaymentMethod?.Label() ?? "—") @Model.TransactionRef</dd>
+                <dt>Báo thanh toán</dt><dd>@Format.DateTime(Model.SubmittedAt)</dd>
+                <dt>Xác nhận</dt><dd>@Format.DateTime(Model.PaidAt)</dd>
+            </dl>
+            <table class="table-x border rounded">
+                <thead><tr><th>Khoản thu</th><th class="text-end">Số tiền</th></tr></thead>
+                <tbody>
+                    @foreach (var it in Model.Items)
+                    {
+                        <tr><td>@it.Name</td><td class="text-end">@Ui.Money(it.Amount)</td></tr>
+                    }
+                    <tr><td class="fw-bold">Tổng cộng</td><td class="text-end fw-bold text-danger fs-5">@Ui.Money(Model.Total)</td></tr>
+                </tbody>
+            </table>
+            @if (!string.IsNullOrEmpty(Model.AdminNote))
+            {
+                <div class="note-box mt-3">@Model.AdminNote</div>
+            }
+        </div>
+    </div>
+    <div class="col-xl-5 no-print">
+        @if (Model.Status != InvoiceStatus.Paid)
+        {
+            <form method="post" asp-action="Confirm" asp-route-id="@Model.Id" class="card-x card-body mb-3" data-confirm="Xác nhận đã thu @Ui.Money(Model.Total) cho hóa đơn @Model.Code?">
+                <h2 class="h6">@(Model.Status == InvoiceStatus.AwaitingConfirmation ? "Đối soát và xác nhận" : "Thu tiền tại quầy")</h2>
+                <p class="small muted">@(Model.Status == InvoiceStatus.AwaitingConfirmation ? "Kiểm tra mã giao dịch trên sao kê trước khi xác nhận." : "Dùng khi sinh viên nộp tiền mặt trực tiếp tại văn phòng.")</p>
+                <button class="btn btn-primary" type="submit"><i data-lucide="check"></i> Xác nhận đã thu</button>
+            </form>
+        }
+        @if (Model.Status == InvoiceStatus.AwaitingConfirmation)
+        {
+            <form method="post" asp-action="Reject" asp-route-id="@Model.Id" class="card-x card-body">
+                <h2 class="h6">Không khớp sao kê</h2>
+                <textarea class="form-control mb-2" name="reason" rows="2" maxlength="300" required placeholder="VD: Không tìm thấy giao dịch, vui lòng kiểm tra lại mã"></textarea>
+                <button class="btn btn-light text-danger" type="submit">Trả lại cho sinh viên</button>
+            </form>
+        }
+    </div>
+</div>

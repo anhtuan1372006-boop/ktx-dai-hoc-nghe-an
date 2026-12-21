@@ -172,7 +172,7 @@
     onMount: (el, close) => el.querySelector('[data-ok]').onclick = () => {
       const v = (id) => el.querySelector(id).value;
       if (!v('#w-title').trim()) return App.toast('Vui lòng nhập tiêu đề phiếu', 'err');
-      const n = Math.max(...K.db.repairs.map((r) => +r.id.slice(3))) + 1; const room = K.room(v('#w-room'));
+      const n = Math.max(0, ...K.db.repairs.map((r) => parseInt(r.id.slice(3), 10) || 0)) + 1; const room = K.room(v('#w-room'));
       const staff = v('#w-staff');
       K.db.repairs.unshift({ id: 'SC-0' + n, title: v('#w-title').trim(), short: v('#w-title').trim(), desc: v('#w-desc').trim() || v('#w-title').trim(), loc: room.code + ' · ' + v('#w-spot'), place: 'Tầng ' + room.floor, room: room.code, kind: v('#w-kind'), category: v('#w-kind'), prio: v('#w-prio'), status: staff ? 'phan-cong' : 'moi', kdate: K.today(), date: K.now(), staff, dept: 'Bộ phận kỹ thuật', planDate: v('#w-date') });
       log('Tạo yêu cầu bảo trì', 'Tạo phiếu SC-0' + n + ' tại phòng ' + room.code, 'wrench'); K.save(); close(); App.toast('Đã tạo phiếu công việc SC-0' + n);

@@ -1,0 +1,12 @@
+@{
+    var rv = ViewContext.RouteData.Values;
+    var c = rv["controller"] as string; var a = rv["action"] as string; var area = rv["area"] as string;
+    var key = !string.IsNullOrEmpty(area) ? "" : c == "Rooms" ? "rooms" : c != "Home" ? "" : a == "Index" ? "home" : a is "News" or "NewsDetail" ? "news" : "";
+    string On(string k) => k == key ? "on" : "";
+    string? Cur(string k) => k == key ? "page" : null;
+}
+<header class="pub-h pub-h13"><div class="ph13">
+      <a href="/" class="brand13" aria-label="Ký túc xá Đại học Nghệ An – Trang chủ"><img class="pos13 logo-nau" src="/legacy/assets/brand/nau-mark.png" width="957" height="455" alt="Logo Trường Đại học Nghệ An"><span class="b13-bar" aria-hidden="true"></span><span class="b13-txt"><b class="t13">ĐẠI HỌC NGHỆ AN</b><small class="t13">KÝ TÚC XÁ SINH VIÊN</small></span></a>
+      <nav class="pub-nav pub-nav13" aria-label="Điều hướng chính"><a href="/" class="t13 @On("home")" aria-current="@Cur("home")">Trang chủ</a><a href="/phong" class="t13 @On("rooms")" aria-current="@Cur("rooms")">Phòng ở</a><a href="/#tien-ich" class="t13">Tiện ích</a><a href="/thong-bao" class="t13 @On("news")" aria-current="@Cur("news")">Sự kiện</a><a href="/#sec-huong-dan" class="t13">Hướng dẫn</a></nav>
+      <div class="pub-act pub-act13"><a href="@Ui.PortalUrl(User)" class="portal13"><i class="m13 " style="-webkit-mask-image:url(/legacy/assets/home/ic-user.png);mask-image:url(/legacy/assets/home/ic-user.png)" aria-hidden="true"></i><span class="t13">@Ui.PortalLabel(User)</span></a></div>
+      <button class="burger" type="button" aria-label="Mở menu" aria-expanded="false"><i data-lucide="menu" class="lc "></i></button></div></header>

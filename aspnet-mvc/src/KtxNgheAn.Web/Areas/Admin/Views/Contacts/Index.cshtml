@@ -1,0 +1,43 @@
+@model Paged<ContactMessage>
+@{
+    ViewData["Title"] = "Lời nhắn liên hệ";
+    var all = ViewBag.All as bool? ?? false;
+}
+<div class="card-x">
+    <div class="d-flex flex-wrap gap-2 mb-3">
+        <a class="btn @(all ? "btn-soft" : "btn-primary")" asp-action="Index">Chưa phản hồi</a>
+        <a class="btn @(all ? "btn-primary" : "btn-soft")" asp-action="Index" asp-route-all="true">Tất cả</a>
+    </div>
+    @if (Model.Total == 0)
+    {
+        <div class="empty"><i data-lucide="inbox"></i>@(all ? "Chưa có lời nhắn nào." : "Không còn lời nhắn nào chờ phản hồi.")</div>
+    }
+    else
+    {
+        <div class="table-wrap"><table class="table-x">
+            <thead><tr><th>Thời gian</th><th>Người gửi</th><th>Chủ đề</th><th>Nội dung</th><th></th></tr></thead>
+            <tbody>
+            @foreach (var m in Model.Items)
+            {
+                <tr>
+                    <td class="small text-nowrap">@Format.DateTime(m.CreatedAt)</td>
+                    <td><div class="fw-semi">@m.Name</div><div class="small text-muted">@m.Contact</div></td>
+                    <td class="small">@m.Topic</td>
+                    <td class="small" style="white-space:pre-line;max-width:420px">@m.Message</td>
+                    <td class="text-end">
+                        @if (m.IsHandled)
+                        {
+                            @Ui.Badge("Đã phản hồi", "green")
+                        }
+                        else
+                        {
+                            <form method="post" asp-action="Handle" asp-route-id="@m.Id"><button class="btn btn-soft btn-sm" type="submit"><i data-lucide="check"></i> Đã phản hồi</button></form>
+                        }
+                    </td>
+                </tr>
+            }
+            </tbody>
+        </table></div>
+    }
+    <partial name="_Pager" model="Ui.Pager(Model)" />
+</div>

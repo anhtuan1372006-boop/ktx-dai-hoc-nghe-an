@@ -1,0 +1,76 @@
+@model NotificationForm
+@{
+    ViewData["Title"] = "Thông báo";
+    var policies = (List<FeePolicy>)ViewBag.Policies;
+    var recent = (Paged<Notification>)ViewBag.Recent;
+}
+<div class="row g-3">
+    <div class="col-xl-5">
+        <form method="post" asp-action="Index" class="card-x" novalidate>
+            <div class="card-head"><h2><i data-lucide="megaphone"></i> Soạn thông báo</h2></div>
+            <div class="card-body">
+                <div asp-validation-summary="ModelOnly" class="flash flash-error"></div>
+                <div class="mb-2">
+                    <label asp-for="Audience" class="form-label"></label>
+                    <select asp-for="Audience" class="form-select" data-audience>
+                        <option value="all">Tất cả sinh viên (đăng công khai)</option>
+                        <option value="student">Một sinh viên</option>
+                        <option value="nationality">Theo quốc tịch (đang ở)</option>
+                        <option value="studyYear">Theo năm học (đang ở)</option>
+                        <option value="policy">Theo đối tượng ưu tiên (đang ở)</option>
+                    </select>
+                </div>
+                <div class="mb-2" data-audience-for="student"><label asp-for="StudentId" class="form-label"></label><input asp-for="StudentId" class="form-control text-uppercase" placeholder="SV260001" /></div>
+                <div class="mb-2" data-audience-for="nationality"><label asp-for="Nationality" class="form-label"></label><select asp-for="Nationality" class="form-select" asp-items="Ui.EnumOptions<Nationality>(Model.Nationality)"></select></div>
+                <div class="mb-2" data-audience-for="studyYear">
+                    <label asp-for="StudyYear" class="form-label"></label>
+                    <select asp-for="StudyYear" class="form-select">
+                        @for (var y = 1; y <= 5; y++)
+                        {
+                            <option value="@y">@(y == 1 ? "Năm nhất" : "Năm " + y)</option>
+                        }
+                    </select>
+                </div>
+                <div class="mb-2" data-audience-for="policy">
+                    <label asp-for="PolicyId" class="form-label"></label>
+                    <select asp-for="PolicyId" class="form-select">
+                        @foreach (var p in policies)
+                        {
+                            <option value="@p.Id">@p.Name</option>
+                        }
+                    </select>
+                </div>
+                <div class="row g-2 mb-2">
+                    <div class="col-8"><label asp-for="Title" class="form-label"></label><input asp-for="Title" class="form-control" /><span asp-validation-for="Title" class="field-validation-error"></span></div>
+                    <div class="col-4">
+                        <label asp-for="Category" class="form-label"></label>
+                        <select asp-for="Category" class="form-select">
+                            <option>Thông báo</option><option>Tài chính</option><option>Sửa chữa</option><option>An ninh</option><option>Sự kiện</option><option>Lưu học sinh</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="mb-2"><label asp-for="Summary" class="form-label"></label><input asp-for="Summary" class="form-control" /><span asp-validation-for="Summary" class="field-validation-error"></span></div>
+                <div class="mb-3"><label asp-for="Body" class="form-label"></label><textarea asp-for="Body" class="form-control" rows="6"></textarea><span asp-validation-for="Body" class="field-validation-error"></span></div>
+                <button class="btn btn-primary" type="submit"><i data-lucide="send"></i> Gửi thông báo</button>
+            </div>
+        </form>
+    </div>
+    <div class="col-xl-7">
+        <div class="card-x">
+            <div class="card-head"><h2>Đã gửi</h2></div>
+            @foreach (var n in recent.Items)
+            {
+                <div class="p-3 border-bottom">
+                    <div class="d-flex gap-2 align-items-center mb-1">
+                        @Ui.Badge(n.Category, "blue")
+                        <span class="small muted">@Format.DateTime(n.CreatedAt)</span>
+                        <span class="small">@(n.StudentId is null ? "→ Tất cả" : $"→ {n.Student?.FullName} ({n.StudentId})")</span>
+                    </div>
+                    <div class="fw-semi">@n.Title</div><div class="small muted">@n.Summary</div>
+                </div>
+            }
+            <partial name="_Pager" model="Ui.Pager(recent)" />
+        </div>
+    </div>
+</div>
+@section Scripts { <partial name="_ValidationScriptsPartial" /> }

@@ -1,0 +1,11 @@
+@model (List<GroupCount> Rows, string Tone, string Link)
+@{
+    var max = Math.Max(1, Model.Rows.Select(r => r.Living).DefaultIfEmpty(0).Max());
+}
+@foreach (var g in Model.Rows)
+{
+    <div class="mb-2">
+        <div class="d-flex justify-content-between small"><span class="fw-semi">@g.Group</span><span>@g.Living đang ở <span class="muted">/ @g.Total</span></span></div>
+        <div class="bar @Model.Tone"><span style="width:@(g.Living * 100 / max)%"></span></div>
+    </div>
+}

@@ -17,40 +17,8 @@
   const bg = document.createElement('div'); bg.id = 'v8-bg'; bg.setAttribute('aria-hidden', 'true');
   bg.innerHTML = '<div class="v8-fb"></div>';
 
-  // ================= chuyển trang =================
-  let navigation = null, navigationVersion = 0;
-  const wrapGo = () => {
-    if (!window.App || App.__v8) return; App.__v8 = 1;
-    const go0 = App.go;
-    App.go = (tok, opts) => {
-      const version = ++navigationVersion;
-      if (navigation) {
-        navigation.skipTransition();
-        navigation = null;
-        root.classList.remove('v8-nav');
-        return go0(tok, opts);
-      }
-      if (!document.startViewTransition || motion.matches || opts?.keepScroll || tok === App.route) return go0(tok, opts);
-      root.classList.add('v8-nav'); freshNav = true;
-      let vt;
-      try {
-        vt = document.startViewTransition(() => {
-          if (version === navigationVersion) go0(tok, opts);
-        });
-      } catch (e) {
-        root.classList.remove('v8-nav');
-        return go0(tok, opts);
-      }
-      navigation = vt;
-      const finish = () => {
-        if (navigation !== vt) return;
-        navigation = null;
-        root.classList.remove('v8-nav');
-      };
-      vt.ready.catch(() => {}); vt.updateCallbackDone.catch(() => {});
-      vt.finished.then(finish, finish);
-    };
-  };
+  // Chuyển trang không dùng View Transitions: trên máy chậm hiệu ứng kéo dài vài giây và lớp phủ của nó
+  // nuốt mọi cú bấm (vd. nút "Xem phòng" ngay sau khi danh sách phòng hiện ra).
 
   // ================= cuộn: chữ, khối, ảnh =================
   const SPLIT = '.hero h1, .pbanner h1, .phead h1, .welcome h1, .hs-head h2, .psec-t, .content > h1, .v4-title, .hcta h2, .auth-art h1, .auth-form h1, .gpage h2';
@@ -99,14 +67,13 @@
   };
   const clipped = (el) => { for (let p = el.parentElement, i = 0; p && i < 2; p = p.parentElement, i++) { const o = getComputedStyle(p).overflow; if (/hidden|clip/.test(o)) return true; } return false; };
 
-  let route = null, freshNav = false;
+  let route = null;
   const scan = () => {
     const app = document.getElementById('app'); if (!app) return;
     const r = (location.hash || '#').split('?')[0], fresh = r !== route;
-    const viaVT = fresh && freshNav; freshNav = false;
-    if (fresh && route !== null && !viaVT && !reduce) { app.classList.remove('v8-enter'); void app.offsetWidth; app.classList.add('v8-enter'); setTimeout(() => app.classList.remove('v8-enter'), 1000); }
+    if (fresh && route !== null && !reduce) { app.classList.remove('v8-enter'); void app.offsetWidth; app.classList.add('v8-enter'); setTimeout(() => app.classList.remove('v8-enter'), 1000); }
     route = r;
-    const base = viaVT ? 0.32 : 0.08;
+    const base = 0.08;
     let k = 0;
     const delayFor = (el) => { const b = el.getBoundingClientRect(); if (b.top < innerHeight) return base + Math.min(k++, 7) * 0.06; const sib = el.parentElement ? [...el.parentElement.children].indexOf(el) : 0; return (sib % 4) * 0.08; };
     // tiêu đề
@@ -183,7 +150,6 @@
 
   const start = () => {
     document.body.prepend(bg); document.body.appendChild(progress); document.body.appendChild(dock);
-    wrapGo();
     root.classList.add('v8-rv');
     const app = document.getElementById('app');
     if (app) new MutationObserver(queue).observe(app, { childList: true, subtree: true });

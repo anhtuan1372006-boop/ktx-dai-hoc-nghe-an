@@ -1,0 +1,60 @@
+@model MeterPageViewModel
+@{
+    ViewData["Title"] = $"Điện nước kỳ {Model.Month:00}/{Model.Year}";
+    var prev = new DateOnly(Model.Year, Model.Month, 1).AddMonths(-1);
+    var next = new DateOnly(Model.Year, Model.Month, 1).AddMonths(1);
+    var complete = Model.Readings.Count(r => r.IsComplete);
+    var invoiced = Model.Readings.Count(r => r.IsInvoiced);
+}
+@section Actions {
+    <a class="btn btn-light btn-sm" asp-action="Index" asp-route-year="@prev.Year" asp-route-month="@prev.Month"><i data-lucide="arrow-left"></i> @prev.ToString("MM/yyyy")</a>
+    <a class="btn btn-light btn-sm" asp-action="Index" asp-route-year="@next.Year" asp-route-month="@next.Month">@next.ToString("MM/yyyy") <i data-lucide="arrow-right"></i></a>
+}
+<div class="row g-3 mb-3">
+    <div class="col-md-3"><div class="card-x stat"><div class="stat-icon blue"><i data-lucide="gauge"></i></div><div><div class="value">@complete/@Model.Readings.Count</div><div class="label">Phòng đã đủ chỉ số</div></div></div></div>
+    <div class="col-md-3"><div class="card-x stat"><div class="stat-icon green"><i data-lucide="receipt"></i></div><div><div class="value">@Model.InvoicesInPeriod</div><div class="label">Hóa đơn đã lập kỳ này</div></div></div></div>
+    <div class="col-md-6">
+        <form method="post" asp-action="Generate" class="card-x card-body h-100 d-flex flex-wrap gap-2 align-items-end" data-confirm="Lập hóa đơn kỳ @Model.Month.ToString("00")/@Model.Year cho các phòng đã đủ chỉ số? Chỉ số đã lập hóa đơn sẽ bị khóa.">
+            <input type="hidden" name="year" value="@Model.Year" /><input type="hidden" name="month" value="@Model.Month" />
+            <div><label class="form-label" for="dueDate">Hạn thanh toán</label><input class="form-control" type="date" id="dueDate" name="dueDate" value="@Model.DueDate.ToString("yyyy-MM-dd")" required /></div>
+            <button class="btn btn-primary" type="submit" disabled="@(complete == invoiced)"><i data-lucide="file-plus-2"></i> Lập hóa đơn</button>
+            <div class="small muted w-100">Tiền phòng theo hợp đồng · điện @Ui.Money(Model.Price.ElectricPerKwh)/kWh, nước @Ui.Money(Model.Price.WaterPerM3)/m³ chia đều người ở · tự áp dụng miễn giảm theo đối tượng.</div>
+        </form>
+    </div>
+</div>
+<form method="post" asp-action="Save" class="card-x">
+    <input type="hidden" name="year" value="@Model.Year" /><input type="hidden" name="month" value="@Model.Month" />
+    <div class="card-head"><h2>Chỉ số công tơ</h2><button class="btn btn-primary btn-sm" type="submit"><i data-lucide="save"></i> Lưu chỉ số</button></div>
+    <div class="table-wrap"><table class="table-x">
+        <thead><tr><th>Phòng</th><th>Người ở</th><th>Điện đầu</th><th>Điện cuối</th><th>Nước đầu</th><th>Nước cuối</th><th class="text-end">Tạm tính</th><th>Trạng thái</th></tr></thead>
+        <tbody>
+        @for (var i = 0; i < Model.Readings.Count; i++)
+        {
+            var r = Model.Readings[i];
+            var n = Model.Residents.GetValueOrDefault(r.RoomCode);
+            var lockAttr = r.IsInvoiced;
+            var estimate = r.IsComplete ? (r.ElectricEnd!.Value - r.ElectricStart) * Model.Price.ElectricPerKwh + (r.WaterEnd!.Value - r.WaterStart) * Model.Price.WaterPerM3 : 0;
+            <tr>
+                <td class="fw-semi">@r.RoomCode<input type="hidden" name="readings[@i].RoomCode" value="@r.RoomCode" /></td>
+                <td>@n</td>
+                <td><input class="form-control form-control-sm" style="width:100px" type="number" min="0" name="readings[@i].ElectricStart" value="@r.ElectricStart" readonly="@lockAttr" aria-label="Điện đầu kỳ @r.RoomCode" /></td>
+                <td><input class="form-control form-control-sm" style="width:100px" type="number" min="0" name="readings[@i].ElectricEnd" value="@r.ElectricEnd" readonly="@lockAttr" aria-label="Điện cuối kỳ @r.RoomCode" /></td>
+                <td><input class="form-control form-control-sm" style="width:100px" type="number" min="0" name="readings[@i].WaterStart" value="@r.WaterStart" readonly="@lockAttr" aria-label="Nước đầu kỳ @r.RoomCode" /></td>
+                <td><input class="form-control form-control-sm" style="width:100px" type="number" min="0" name="readings[@i].WaterEnd" value="@r.WaterEnd" readonly="@lockAttr" aria-label="Nước cuối kỳ @r.RoomCode" /></td>
+                <td class="text-end small">@(r.IsComplete ? Ui.Money(estimate) : "—")</td>
+                <td>@(r.IsInvoiced ? Ui.Badge("Đã lập HĐ", "green") : r.IsComplete ? Ui.Badge("Đủ chỉ số", "blue") : Ui.Badge("Chưa ghi", "amber"))</td>
+            </tr>
+        }
+        </tbody>
+    </table></div>
+    <div class="pager"><span>Chỉ số đã lập hóa đơn bị khóa để bảo đảm khớp số liệu.</span><button class="btn btn-primary btn-sm" type="submit"><i data-lucide="save"></i> Lưu chỉ số</button></div>
+</form>
+<details class="card-x card-body mt-3">
+    <summary class="fw-semi" style="cursor:pointer">Thay đổi đơn giá điện nước</summary>
+    <form method="post" asp-action="Price" class="d-flex flex-wrap gap-2 align-items-end mt-3">
+        <div><label class="form-label" for="electric">Điện (đ/kWh)</label><input class="form-control" type="number" id="electric" name="electric" min="0" max="20000" value="@Model.Price.ElectricPerKwh" required /></div>
+        <div><label class="form-label" for="water">Nước (đ/m³)</label><input class="form-control" type="number" id="water" name="water" min="0" max="100000" value="@Model.Price.WaterPerM3" required /></div>
+        <div><label class="form-label" for="effectiveFrom">Áp dụng từ</label><input class="form-control" type="date" id="effectiveFrom" name="effectiveFrom" required /></div>
+        <button class="btn btn-soft" type="submit">Thêm đơn giá</button>
+    </form>
+</details>

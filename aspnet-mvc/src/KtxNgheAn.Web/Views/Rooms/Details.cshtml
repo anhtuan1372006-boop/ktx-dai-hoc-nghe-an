@@ -1,0 +1,82 @@
+@model RoomDetailsViewModel
+@{
+    var r = Model.Room;
+    ViewData["Title"] = "Phòng " + r.Code;
+    var free = Model.Beds.Count(b => b.State == BedState.Free);
+}
+<div class="container section">
+    <a asp-action="Index" class="small"><i data-lucide="arrow-left"></i> Danh sách phòng</a>
+    <div class="row g-4 mt-1">
+        <div class="col-lg-5">
+            <div class="card-x overflow-hidden">
+                <img src="~/img/rooms/@(r.ImageName).jpg" alt="Ảnh phòng @r.Code" class="w-100" style="aspect-ratio:4/3;object-fit:cover" width="600" height="450" />
+                <div class="card-body">
+                    <h1 class="h3 mb-1">Phòng @r.Code</h1>
+                    <div class="muted mb-3">@r.Building · Tầng @r.Floor · @r.BedCount giường</div>
+                    <dl class="dl-x">
+                        <dt>Phí lưu trú</dt><dd class="text-danger fw-bold">@Ui.Money(r.MonthlyFee) / tháng / sinh viên</dd>
+                        <dt>Điện, nước</dt><dd>Theo chỉ số công tơ, chia đều cho người ở</dd>
+                        <dt>Tình trạng</dt><dd>@(r.IsUnderMaintenance ? Ui.Badge("Đang bảo trì", "gray") : free > 0 ? Ui.Badge($"Còn {free} giường trống", "green") : Ui.Badge("Hết giường", "red"))</dd>
+                        <dt>Tiện ích</dt><dd class="d-flex flex-wrap gap-1">
+                        @foreach (var a in r.Amenities)
+                        {
+                            <span class="chip">@a.Amenity?.Name</span>
+                        }
+                        </dd>
+                    </dl>
+                </div>
+            </div>
+        </div>
+        <div class="col-lg-7">
+            <div class="card-x">
+                <div class="card-head"><h2>Sơ đồ giường</h2>
+                    <div class="legend"><span><i style="border-color:#9fdcb9;background:#f3fbf6"></i>Trống</span><span><i style="border-color:#fbd38d;background:#fffaf0"></i>Đang có hồ sơ</span><span><i style="border-color:#e6e8ee;background:#f7f7f9"></i>Đã có người</span></div>
+                </div>
+                <div class="card-body">
+                    <div class="beds">
+                        @foreach (var b in Model.Beds)
+                        {
+                            <div class="bed @b.State.ToString().ToLowerInvariant()">
+                                <div class="no"><i data-lucide="bed-single"></i> Giường @b.Number</div>
+                                <div class="small">
+                                    @if (b.State == BedState.Free)
+                                    {
+                                        <span class="text-success">Còn trống</span>
+                                    }
+                                    else if (b.State == BedState.Requested)
+                                    {
+                                        <span class="text-warning-emphasis">Đang có hồ sơ</span>
+                                    }
+                                    else
+                                    {
+                                        <span>@(Model.ShowResidentNames ? b.StudentName : "Đã có người")</span>
+                                    }
+                                </div>
+                            </div>
+                        }
+                    </div>
+                    <div class="mt-4">
+                        @if (Model.CanApply && free > 0)
+                        {
+                            <a class="btn btn-primary btn-lg" asp-area="Student" asp-controller="Applications" asp-action="Create" asp-route-room="@r.Code"><i data-lucide="file-plus-2"></i> Đăng ký ở phòng này</a>
+                        }
+                        else if (Model.CanApply)
+                        {
+                            <div class="note-box">Phòng đã hết giường trống. Hãy chọn phòng khác.</div>
+                        }
+                        else if (Model.ApplyNote is not null)
+                        {
+                            <div class="note-box">
+                                @Model.ApplyNote
+                                @if (!User.Identity!.IsAuthenticated)
+                                {
+                                    <a asp-controller="Account" asp-action="Login" asp-route-returnUrl="@Context.Request.Path">Đăng nhập</a>
+                                }
+                            </div>
+                        }
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

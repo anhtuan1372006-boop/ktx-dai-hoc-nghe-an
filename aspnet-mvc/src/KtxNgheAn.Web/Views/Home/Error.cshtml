@@ -1,0 +1,15 @@
+@model ErrorViewModel
+@{
+    ViewData["Title"] = Model.Title;
+    Layout = "_Layout";
+}
+<div class="container section text-center" style="max-width:640px">
+    <div class="display-3 fw-bold text-danger">@Model.StatusCode</div>
+    <h1 class="h3">@Model.Title</h1>
+    <p class="muted">@Model.Message</p>
+    @if (Model.RequestId is not null)
+    {
+        <p class="small muted">Mã tra cứu sự cố: <code>@Model.RequestId</code></p>
+    }
+    <a class="btn btn-primary mt-2" href="~/"><i data-lucide="house"></i> Về trang chủ</a>
+</div>

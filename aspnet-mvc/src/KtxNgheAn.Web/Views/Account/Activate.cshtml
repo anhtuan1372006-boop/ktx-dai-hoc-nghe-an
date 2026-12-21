@@ -1,0 +1,45 @@
+@model ActivateViewModel
+@{
+    ViewData["Title"] = "Kích hoạt tài khoản sinh viên";
+}
+<div class="container section" style="max-width:560px">
+    <div class="card-x p-4">
+        <h1 class="h4">Kích hoạt tài khoản sinh viên</h1>
+        <p class="muted small">Nhập đúng thông tin theo danh sách sinh viên của trường. Hệ thống chỉ so khớp, không hiển thị lại dữ liệu cá nhân của bạn.</p>
+        <form method="post" asp-action="Activate" novalidate>
+            <div asp-validation-summary="ModelOnly" class="flash flash-error"></div>
+            <div class="row g-3">
+                <div class="col-sm-6">
+                    <label asp-for="StudentId" class="form-label"></label>
+                    <input asp-for="StudentId" class="form-control text-uppercase" autocomplete="username" placeholder="SV260001" />
+                    <span asp-validation-for="StudentId" class="field-validation-error"></span>
+                </div>
+                <div class="col-sm-6">
+                    <label asp-for="DateOfBirth" class="form-label"></label>
+                    <input asp-for="DateOfBirth" class="form-control" type="date" />
+                    <span asp-validation-for="DateOfBirth" class="field-validation-error"></span>
+                </div>
+                <div class="col-sm-6">
+                    <label asp-for="IdCardLast4" class="form-label"></label>
+                    <input asp-for="IdCardLast4" class="form-control" inputmode="numeric" maxlength="4" autocomplete="off" />
+                    <span asp-validation-for="IdCardLast4" class="field-validation-error"></span>
+                </div>
+                <div class="col-12"><hr class="my-1" /></div>
+                <div class="col-sm-6">
+                    <label asp-for="Password" class="form-label"></label>
+                    <input asp-for="Password" class="form-control" autocomplete="new-password" />
+                    <span asp-validation-for="Password" class="field-validation-error"></span>
+                </div>
+                <div class="col-sm-6">
+                    <label asp-for="ConfirmPassword" class="form-label"></label>
+                    <input asp-for="ConfirmPassword" class="form-control" autocomplete="new-password" />
+                    <span asp-validation-for="ConfirmPassword" class="field-validation-error"></span>
+                </div>
+            </div>
+            <p class="small muted mt-2">Mật khẩu ít nhất 8 ký tự, có cả chữ và số.</p>
+            <button class="btn btn-primary w-100" type="submit"><i data-lucide="shield-check"></i> Kích hoạt</button>
+        </form>
+        <p class="small mt-3 mb-0">Đã có tài khoản? <a asp-action="Login">Đăng nhập</a></p>
+    </div>
+</div>
+@section Scripts { <partial name="_ValidationScriptsPartial" /> }

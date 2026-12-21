@@ -1,0 +1,31 @@
+@model LoginViewModel
+@{
+    ViewData["Title"] = "Đăng nhập";
+}
+<div class="container section" style="max-width:460px">
+    <div class="card-x p-4">
+        <div class="text-center mb-3">
+            <img src="~/img/logo.jpg" alt="" width="64" height="64" class="rounded-3 mb-2" />
+            <h1 class="h4 mb-1">Đăng nhập</h1>
+            <p class="muted small mb-0">Sinh viên đăng nhập bằng mã sinh viên. Chưa có tài khoản? <a asp-action="Activate">Kích hoạt</a></p>
+        </div>
+        <partial name="_Flash" />
+        <form method="post" asp-action="Login" novalidate>
+            <div asp-validation-summary="ModelOnly" class="flash flash-error"></div>
+            <input type="hidden" asp-for="ReturnUrl" />
+            <div class="mb-3">
+                <label asp-for="UserName" class="form-label"></label>
+                <input asp-for="UserName" class="form-control" autocomplete="username" autofocus />
+                <span asp-validation-for="UserName" class="field-validation-error"></span>
+            </div>
+            <div class="mb-3">
+                <label asp-for="Password" class="form-label"></label>
+                <input asp-for="Password" class="form-control" autocomplete="current-password" />
+                <span asp-validation-for="Password" class="field-validation-error"></span>
+            </div>
+            <button class="btn btn-primary w-100" type="submit"><i data-lucide="log-in"></i> Đăng nhập</button>
+        </form>
+        <p class="small muted mt-3 mb-0">Quên mật khẩu? Liên hệ Ban quản lý KTX để đặt lại tài khoản, sau đó kích hoạt lại bằng thông tin của trường.</p>
+    </div>
+</div>
+@section Scripts { <partial name="_ValidationScriptsPartial" /> }

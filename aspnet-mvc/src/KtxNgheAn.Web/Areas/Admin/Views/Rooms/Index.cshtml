@@ -1,0 +1,50 @@
+@model RoomIndexViewModel
+@{
+    ViewData["Title"] = "Phòng & giường";
+    var s = Model.Search;
+}
+<div class="card-x">
+    <form method="get" class="filters">
+        <div><label class="form-label" for="keyword">Mã phòng</label><input class="form-control" id="keyword" name="keyword" value="@s.Keyword" maxlength="10" /></div>
+        <div>
+            <label class="form-label" for="floor">Tầng</label>
+            <select class="form-select" id="floor" name="floor" data-autosubmit>
+                <option value="">Tất cả</option>
+                @foreach (var f in Model.Floors)
+                {
+                    <option value="@f" selected="@(s.Floor == f)">Tầng @f</option>
+                }
+            </select>
+        </div>
+        <div>
+            <label class="form-label" for="beds">Số giường</label>
+            <select class="form-select" id="beds" name="beds" data-autosubmit>
+                <option value="">Tất cả</option>
+                @foreach (var b in Model.BedSizes)
+                {
+                    <option value="@b" selected="@(s.Beds == b)">@b giường</option>
+                }
+            </select>
+        </div>
+        <div class="form-check mb-2"><input class="form-check-input" type="checkbox" id="onlyAvailable" name="onlyAvailable" value="true" checked="@s.OnlyAvailable" data-autosubmit /><label class="form-check-label" for="onlyAvailable">Còn giường trống</label></div>
+        <button class="btn btn-primary" type="submit"><i data-lucide="search"></i> Lọc</button>
+        <div class="ms-auto small muted align-self-center">@Model.Rooms.Count phòng · @Model.Rooms.Sum(r => r.Occupied) đang ở · @Model.Rooms.Sum(r => r.Requested) giường đang giữ chỗ · @Model.Rooms.Sum(r => r.Free) trống</div>
+    </form>
+    <div class="table-wrap"><table class="table-x">
+        <thead><tr><th>Phòng</th><th>Khu / tầng</th><th>Giường</th><th>Lấp đầy</th><th class="text-end">Phí/tháng</th><th>Tình trạng</th></tr></thead>
+        <tbody>
+        @foreach (var r in Model.Rooms)
+        {
+            var pct = r.Room.BedCount == 0 ? 0 : r.Occupied * 100 / r.Room.BedCount;
+            <tr>
+                <td><a asp-action="Details" asp-route-id="@r.Room.Code" class="fw-semi">@r.Room.Code</a></td>
+                <td>@r.Room.Building · tầng @r.Room.Floor</td>
+                <td>@r.Occupied/@r.Room.BedCount <span class="small text-warning-emphasis">@(r.Requested > 0 ? $"(+{r.Requested} giữ chỗ)" : "")</span></td>
+                <td style="min-width:140px"><div class="bar @(pct >= 100 ? "" : "green")"><span style="width:@pct%"></span></div></td>
+                <td class="text-end">@Ui.Money(r.Room.MonthlyFee)</td>
+                <td>@(r.Room.IsUnderMaintenance ? Ui.Badge("Bảo trì", "gray") : r.Free > 0 ? Ui.Badge($"Còn {r.Free}", "green") : Ui.Badge("Đầy", "red"))</td>
+            </tr>
+        }
+        </tbody>
+    </table></div>
+</div>

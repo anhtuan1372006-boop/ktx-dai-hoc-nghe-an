@@ -1,0 +1,29 @@
+@model RoomSummary
+<a class="card-x room-card text-reset" asp-controller="Rooms" asp-action="Details" asp-route-code="@Model.Room.Code">
+    <img src="~/img/rooms/@(Model.Room.ImageName).jpg" alt="Ảnh phòng @Model.Room.Code" loading="lazy" width="400" height="250" />
+    <div class="body">
+        <div class="d-flex justify-content-between align-items-center">
+            <h3 class="h5 mb-0">Phòng @Model.Room.Code</h3>
+            @if (Model.Room.IsUnderMaintenance)
+            {
+                @Ui.Badge("Đang bảo trì", "gray")
+            }
+            else if (Model.Free > 0)
+            {
+                @Ui.Badge($"Còn {Model.Free} giường", "green")
+            }
+            else
+            {
+                @Ui.Badge("Hết giường", "red")
+            }
+        </div>
+        <div class="muted small">@Model.Room.Building · Tầng @Model.Room.Floor · @Model.Room.BedCount giường</div>
+        <div class="d-flex flex-wrap gap-1">
+            @foreach (var a in Model.Room.Amenities.Take(4))
+            {
+                <span class="chip">@a.Amenity?.Name</span>
+            }
+        </div>
+        <div class="price mt-auto">@Ui.Money(Model.Room.MonthlyFee) <span class="muted small fw-normal">/ tháng</span></div>
+    </div>
+</a>

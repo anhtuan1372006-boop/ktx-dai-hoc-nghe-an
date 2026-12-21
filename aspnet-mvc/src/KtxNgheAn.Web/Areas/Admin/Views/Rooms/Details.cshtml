@@ -1,0 +1,81 @@
+@model RoomEditForm
+@{
+    ViewData["Title"] = "Phòng " + Model.Code;
+    var beds = (List<BedInfo>)ViewBag.Beds;
+    var all = (List<Amenity>)ViewBag.AllAmenities;
+    var residents = (List<Student>)ViewBag.Residents;
+}
+<div class="row g-3">
+    <div class="col-xl-7">
+        <div class="card-x mb-3">
+            <div class="card-head"><h2>Sơ đồ giường</h2><a class="small" asp-area="" asp-controller="Rooms" asp-action="Details" asp-route-code="@Model.Code">Xem trang công khai</a></div>
+            <div class="card-body">
+                <div class="beds">
+                    @foreach (var b in beds)
+                    {
+                        <div class="bed @b.State.ToString().ToLowerInvariant()">
+                            <div class="no">Giường @b.Number</div>
+                            <div class="small">
+                                @if (b.StudentId is not null)
+                                {
+                                    <a asp-controller="Students" asp-action="Details" asp-route-id="@b.StudentId">@b.StudentName</a>
+                                }
+                                else
+                                {
+                                    @(b.State == BedState.Requested ? "Đang có hồ sơ" : "Trống")
+                                }
+                            </div>
+                        </div>
+                    }
+                </div>
+            </div>
+        </div>
+        <div class="card-x">
+            <div class="card-head"><h2>Sinh viên đang ở</h2></div>
+            @if (residents.Count == 0)
+            {
+                <div class="empty">Phòng chưa có sinh viên.</div>
+            }
+            else
+            {
+                <div class="table-wrap"><table class="table-x">
+                    <thead><tr><th>Giường</th><th>Sinh viên</th><th>Quốc tịch</th><th>Đối tượng</th><th>SĐT</th></tr></thead>
+                    <tbody>
+                    @foreach (var s in residents)
+                    {
+                        <tr><td>@s.BedNumber</td><td><a asp-controller="Students" asp-action="Details" asp-route-id="@s.Id">@s.FullName</a><div class="small muted">@s.Id</div></td><td>@Ui.Nationality(s.Nationality)</td><td>@Ui.PolicyBadge(s.FeePolicy)</td><td>@s.Phone</td></tr>
+                    }
+                    </tbody>
+                </table></div>
+            }
+        </div>
+    </div>
+    <div class="col-xl-5">
+        <form method="post" asp-action="Details" class="card-x">
+            <div class="card-head"><h2>Thông tin phòng</h2></div>
+            <div class="card-body">
+                <input type="hidden" asp-for="Code" />
+                <div class="mb-3">
+                    <label asp-for="MonthlyFee" class="form-label"></label>
+                    <input asp-for="MonthlyFee" class="form-control" type="number" min="0" max="10000000" step="1000" />
+                    <div class="small muted">Phí mới chỉ áp dụng cho hợp đồng ký sau khi lưu.</div>
+                </div>
+                <div class="form-check form-switch mb-3">
+                    <input asp-for="IsUnderMaintenance" class="form-check-input" role="switch" />
+                    <label asp-for="IsUnderMaintenance" class="form-check-label"></label>
+                </div>
+                <div class="form-label">Tiện ích</div>
+                <div class="row g-1 mb-3">
+                    @foreach (var a in all)
+                    {
+                        <div class="col-6 form-check">
+                            <input class="form-check-input" type="checkbox" id="am-@a.Code" name="Amenities" value="@a.Code" checked="@Model.Amenities.Contains(a.Code)" />
+                            <label class="form-check-label" for="am-@a.Code">@a.Name</label>
+                        </div>
+                    }
+                </div>
+                <button class="btn btn-primary" type="submit"><i data-lucide="save"></i> Lưu</button>
+            </div>
+        </form>
+    </div>
+</div>

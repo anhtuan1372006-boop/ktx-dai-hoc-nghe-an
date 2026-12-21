@@ -1,0 +1,130 @@
+@model AdminDashboardViewModel
+@inject IClock Clock
+@{
+    ViewData["Title"] = "Tổng quan";
+    var st = Model.Stats;
+    var today = Clock.Today;
+}
+@section Actions {
+    <a class="btn btn-primary btn-sm" asp-controller="Applications" asp-action="Index"><i data-lucide="file-check-2"></i> Duyệt hồ sơ</a>
+    <a class="btn btn-light btn-sm" asp-controller="Billing" asp-action="Index"><i data-lucide="gauge"></i> Ghi điện nước</a>
+}
+<div class="row g-3 mb-3">
+    <div class="col-sm-6 col-xl-3"><div class="card-x stat position-relative"><div class="stat-icon"><i data-lucide="bed-double"></i></div><div><div class="value">@st.OccupiedBeds/@st.TotalBeds</div><div class="label">Giường đã có người (@st.OccupancyPercent%)</div></div><a class="stretched" asp-controller="Rooms" asp-action="Index" aria-label="Phòng"></a></div></div>
+    <div class="col-sm-6 col-xl-3"><div class="card-x stat position-relative"><div class="stat-icon amber"><i data-lucide="file-clock"></i></div><div><div class="value">@st.PendingApplications</div><div class="label">Hồ sơ chờ duyệt · <span class="text-danger fw-semi">@st.PriorityPendingApplications ưu tiên</span></div></div><a class="stretched" asp-controller="Applications" asp-action="Index" aria-label="Hồ sơ"></a></div></div>
+    <div class="col-sm-6 col-xl-3"><div class="card-x stat position-relative"><div class="stat-icon blue"><i data-lucide="receipt"></i></div><div><div class="value">@Ui.Money(st.UnpaidAmount)</div><div class="label">@st.UnpaidInvoices hóa đơn chưa thu · @st.AwaitingConfirmation chờ đối soát</div></div><a class="stretched" asp-controller="Invoices" asp-action="Index" asp-route-status="AwaitingConfirmation" aria-label="Hóa đơn"></a></div></div>
+    <div class="col-sm-6 col-xl-3"><div class="card-x stat position-relative"><div class="stat-icon violet"><i data-lucide="hand-heart"></i></div><div><div class="value">@st.PolicyStudents</div><div class="label">Sinh viên đang ở thuộc diện miễn giảm</div></div><a class="stretched" asp-controller="Students" asp-action="Index" asp-route-policy="-1" asp-route-status="Living" aria-label="Diện ưu tiên"></a></div></div>
+</div>
+
+<div class="row g-3">
+    <div class="col-xl-8">
+        <div class="card-x mb-3">
+            <div class="card-head"><h2><i data-lucide="list-ordered"></i> Hàng chờ duyệt (ưu tiên trước, nộp trước)</h2><a class="small" asp-controller="Applications" asp-action="Index">Tất cả</a></div>
+            @if (Model.Queue.Count == 0)
+            {
+                <div class="empty"><i data-lucide="inbox"></i>Không có hồ sơ chờ duyệt.</div>
+            }
+            else
+            {
+                <div class="table-wrap"><table class="table-x">
+                    <thead><tr><th>#</th><th>Hồ sơ</th><th>Sinh viên</th><th>Phân loại</th><th>Nộp lúc</th></tr></thead>
+                    <tbody>
+                    @{ var i = 0; }
+                    @foreach (var r in Model.Queue)
+                    {
+                        i++;
+                        <tr class="@(r.Priority > 0 ? "row-priority" : "")">
+                            <td class="muted">@i</td>
+                            <td class="text-nowrap"><a asp-controller="Applications" asp-action="Details" asp-route-id="@r.Application.Id" class="fw-semi">@r.Application.Code</a><div class="small muted">Giường @r.Application.BedNumber · @r.Application.RoomCode</div></td>
+                            <td>@r.StudentName<div class="small muted">@r.Application.StudentId</div></td>
+                            <td>
+                                @Ui.Nationality(r.Nationality) @Ui.Badge(StudentPolicy.StudyYearLabel(r.CourseStartYear, today), "gray")
+                                @if (r.PolicyName is not null)
+                                {
+                                    <div class="mt-1">@Ui.Badge(r.PolicyName + (r.Priority > 0 ? $" · ưu tiên {r.Priority}" : ""), r.Priority > 0 ? "red" : "gray")</div>
+                                }
+                            </td>
+                            <td class="small">@Format.DateTime(r.Application.SubmittedAt)</td>
+                        </tr>
+                    }
+                    </tbody>
+                </table></div>
+            }
+        </div>
+
+        <div class="card-x mb-3">
+            <div class="card-head"><h2><i data-lucide="building"></i> Công suất theo tầng</h2><span class="small muted">Thủ tục lưu trữ <code>usp_OccupancyByFloor</code> (ADO.NET)</span></div>
+            <div class="card-body">
+                @foreach (var f in Model.Floors)
+                {
+                    <div class="mb-3">
+                        <div class="d-flex justify-content-between small"><span class="fw-semi">Tầng @f.Floor · @f.Rooms phòng</span><span>@f.Occupied/@f.Beds giường · còn @f.Free trống</span></div>
+                        <div class="bar"><span style="width:@f.Percent%"></span></div>
+                    </div>
+                }
+            </div>
+        </div>
+
+        <div class="card-x">
+            <div class="card-head"><h2><i data-lucide="wrench"></i> Sửa chữa đang mở</h2><a class="small" asp-controller="Repairs" asp-action="Index">Tất cả</a></div>
+            <div class="table-wrap"><table class="table-x">
+                <tbody>
+                @foreach (var r in Model.Repairs)
+                {
+                    <tr><td><a asp-controller="Repairs" asp-action="Details" asp-route-id="@r.Id" class="fw-semi">@r.Code</a></td><td>@r.Title<div class="small muted">Phòng @r.RoomCode · @Format.DateTime(r.CreatedAt)</div></td><td>@Ui.Priority(r.Priority)</td><td>@Ui.Status(r.Status)</td></tr>
+                }
+                </tbody>
+            </table></div>
+        </div>
+    </div>
+
+    <div class="col-xl-4">
+        <div class="card-x mb-3">
+            <div class="card-head"><h2><i data-lucide="graduation-cap"></i> Theo năm học</h2><a class="small" asp-controller="Reports" asp-action="Index">Báo cáo</a></div>
+            <div class="card-body"><partial name="_GroupBars" model="(Model.ByStudyYear, string.Empty, string.Empty)" /></div>
+        </div>
+        <div class="card-x mb-3">
+            <div class="card-head"><h2><i data-lucide="globe"></i> Theo quốc tịch</h2></div>
+            <div class="card-body"><partial name="_GroupBars" model='(Model.ByNationality, "violet", string.Empty)' /></div>
+        </div>
+        <div class="card-x mb-3">
+            <div class="card-head"><h2><i data-lucide="plane"></i> Lưu học sinh sắp hết hạn tạm trú</h2></div>
+            @if (Model.ExpiringResidence.Count == 0)
+            {
+                <div class="card-body muted small">Không có trường hợp nào trong 30 ngày tới.</div>
+            }
+            else
+            {
+                <ul class="list-unstyled mb-0">
+                    @foreach (var s in Model.ExpiringResidence)
+                    {
+                        var days = s.ResidenceExpiry!.Value.DayNumber - today.DayNumber;
+                        <li class="px-3 py-2 border-bottom d-flex justify-content-between gap-2">
+                            <span><a asp-controller="Students" asp-action="Details" asp-route-id="@s.Id">@s.FullName</a> <span class="small muted">@s.RoomCode</span></span>
+                            @(days < 0 ? Ui.Badge("Quá hạn " + (-days) + " ngày", "red") : Ui.Badge("Còn " + days + " ngày", days <= 7 ? "red" : "amber"))
+                        </li>
+                    }
+                </ul>
+            }
+        </div>
+        <div class="card-x">
+            <div class="card-head"><h2><i data-lucide="calendar-clock"></i> Ưu đãi sắp hết hạn</h2></div>
+            @if (Model.ExpiringPolicies.Count == 0)
+            {
+                <div class="card-body muted small">Không có ưu đãi nào hết hạn trong 45 ngày tới.</div>
+            }
+            else
+            {
+                <ul class="list-unstyled mb-0">
+                    @foreach (var s in Model.ExpiringPolicies)
+                    {
+                        <li class="px-3 py-2 border-bottom">
+                            <a asp-controller="Students" asp-action="Details" asp-route-id="@s.Id">@s.FullName</a>
+                            <div class="small muted">@s.FeePolicy?.Name · hết hạn @Format.Date(s.PolicyValidUntil)</div>
+                        </li>
+                    }
+                </ul>
+            }
+        </div>
+    </div>
+</div>

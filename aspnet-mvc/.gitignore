@@ -1,0 +1,6 @@
+bin/
+obj/
+*.user
+.vs/
+TestResults/
+src/KtxNgheAn.Web/appsettings.Development.json

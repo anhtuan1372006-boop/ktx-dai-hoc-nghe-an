@@ -1,0 +1,41 @@
+@model Paged<RepairRequest>
+@{
+    ViewData["Title"] = "Yêu cầu sửa chữa";
+    var status = (RepairStatus?)ViewBag.Status;
+    var counts = (Dictionary<RepairStatus, int>)ViewBag.Counts;
+}
+<div class="card-x">
+    <div class="tabs">
+        <a class="@(status is null ? "active" : "")" asp-action="Index">Đang mở<span class="n">@counts.Where(c => c.Key != RepairStatus.Completed).Sum(c => c.Value)</span></a>
+        @foreach (var s in Enum.GetValues<RepairStatus>())
+        {
+            <a class="@(status == s ? "active" : "")" asp-action="Index" asp-route-status="@s">@s.Label()<span class="n">@counts.GetValueOrDefault(s)</span></a>
+        }
+    </div>
+    @if (Model.Total == 0)
+    {
+        <div class="empty"><i data-lucide="badge-check"></i>Không có yêu cầu.</div>
+    }
+    else
+    {
+        <div class="table-wrap"><table class="table-x">
+            <thead><tr><th>Mã</th><th>Nội dung</th><th>Phòng</th><th>Người gửi</th><th>Mức độ</th><th>Kỹ thuật</th><th>Gửi lúc</th><th>Trạng thái</th></tr></thead>
+            <tbody>
+            @foreach (var r in Model.Items)
+            {
+                <tr>
+                    <td><a asp-action="Details" asp-route-id="@r.Id" class="fw-semi">@r.Code</a></td>
+                    <td>@r.Title<div class="small muted">@r.Category</div></td>
+                    <td>@r.RoomCode</td>
+                    <td class="small">@(r.Student?.FullName ?? "Ban quản lý")</td>
+                    <td>@Ui.Priority(r.Priority)</td>
+                    <td class="small">@(string.IsNullOrEmpty(r.AssignedStaff) ? "—" : r.AssignedStaff)</td>
+                    <td class="small">@Format.DateTime(r.CreatedAt)</td>
+                    <td>@Ui.Status(r.Status)</td>
+                </tr>
+            }
+            </tbody>
+        </table></div>
+    }
+    <partial name="_Pager" model="Ui.Pager(Model)" />
+</div>

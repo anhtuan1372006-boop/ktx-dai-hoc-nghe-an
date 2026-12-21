@@ -1,0 +1,25 @@
+@model List<DormRule>
+@{
+    ViewData["Title"] = "Nội quy ký túc xá";
+}
+<div class="container section">
+    <h1 class="h2">Nội quy ký túc xá</h1>
+    <p class="muted">Vi phạm bị trừ điểm rèn luyện nội trú và có thể bị phạt tiền. Vi phạm nghiêm trọng có thể bị chấm dứt hợp đồng lưu trú.</p>
+    @foreach (var g in Model.GroupBy(r => r.Category))
+    {
+        <div class="card-x mt-3">
+            <div class="card-head"><h2>@g.Key</h2><span class="muted small">@g.Count() quy định</span></div>
+            <div class="table-wrap">
+                <table class="table-x">
+                    <thead><tr><th style="width:70px">Mã</th><th>Nội dung</th><th>Mức độ</th><th class="text-end">Trừ điểm</th><th class="text-end">Phạt</th></tr></thead>
+                    <tbody>
+                        @foreach (var r in g)
+                        {
+                            <tr><td class="muted">@r.Code</td><td>@r.Content</td><td>@Ui.Level(r.Level)</td><td class="text-end">@r.PenaltyPoints</td><td class="text-end">@(r.Fine > 0 ? Ui.Money(r.Fine) : "—")</td></tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    }
+</div>

@@ -1,0 +1,26 @@
+@model Paged<Notification>
+@{
+    ViewData["Title"] = "Thông báo";
+}
+<div class="card-x" style="max-width:960px">
+    @if (Model.Items.Count == 0)
+    {
+        <div class="empty"><i data-lucide="inbox"></i>Chưa có thông báo.</div>
+    }
+    @foreach (var n in Model.Items)
+    {
+        <details class="p-3 border-bottom">
+            <summary class="d-block" style="cursor:pointer">
+                <div class="d-flex gap-2 align-items-center mb-1">@Ui.Badge(n.Category, n.StudentId is null ? "blue" : "violet")<span class="muted small">@Format.DateTime(n.CreatedAt)</span>
+                @if (n.StudentId is not null)
+                {
+                    <span class="small muted">· Gửi riêng bạn</span>
+                }
+                </div>
+                <div class="fw-semi">@n.Title</div><div class="muted small">@n.Summary</div>
+            </summary>
+            <div class="mt-2" style="white-space:pre-line">@n.Body</div>
+        </details>
+    }
+    <partial name="_Pager" model="Ui.Pager(Model)" />
+</div>

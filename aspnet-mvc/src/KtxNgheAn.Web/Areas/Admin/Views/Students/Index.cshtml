@@ -1,0 +1,122 @@
+@model StudentIndexViewModel
+@{
+    ViewData["Title"] = "Sinh viên";
+    var f = Model.Filter;
+    var today = Model.Today;
+}
+@section Actions {
+    <a class="btn btn-light btn-sm" asp-action="Export" asp-all-route-data="@(Context.Request.Query.Where(q => q.Key != "page").ToDictionary(q => q.Key, q => q.Value.ToString()))"><i data-lucide="download"></i> Xuất CSV</a>
+}
+<div class="card-x">
+    <div class="tabs">
+        <a class="@(f.Nationality is null && f.StudyYear is null && f.Policy is null ? "active" : "")" asp-action="Index">Tất cả</a>
+        <a class="@(f.Nationality == Nationality.Vietnam ? "active" : "")" asp-action="Index" asp-route-nationality="Vietnam">Sinh viên Việt Nam</a>
+        <a class="@(f.Nationality == Nationality.Laos ? "active" : "")" asp-action="Index" asp-route-nationality="Laos">Sinh viên Lào</a>
+        <a class="@(f.Nationality == Nationality.Cambodia ? "active" : "")" asp-action="Index" asp-route-nationality="Cambodia">Sinh viên Campuchia</a>
+        @for (var y = 1; y <= 4; y++)
+        {
+            <a class="@(f.StudyYear == y ? "active" : "")" asp-action="Index" asp-route-studyYear="@y">@(y == 1 ? "Năm nhất" : "Năm " + y)</a>
+        }
+        <a class="@(f.Policy == -1 ? "active" : "")" asp-action="Index" asp-route-policy="-1">Diện ưu tiên / miễn giảm</a>
+    </div>
+    <form method="get" class="filters">
+        <div><label class="form-label" for="q">Tìm kiếm</label><input class="form-control" id="q" name="q" value="@f.Q" placeholder="Mã SV, họ tên, SĐT, lớp, phòng" /></div>
+        <div>
+            <label class="form-label" for="nationality">Quốc tịch</label>
+            <select class="form-select" id="nationality" name="nationality" asp-items='Ui.EnumOptions(f.Nationality, "Tất cả")' data-autosubmit></select>
+        </div>
+        <div>
+            <label class="form-label" for="studyYear">Năm học</label>
+            <select class="form-select" id="studyYear" name="studyYear" data-autosubmit>
+                <option value="">Tất cả</option>
+                @for (var y = 1; y <= 5; y++)
+                {
+                    <option value="@y" selected="@(f.StudyYear == y)">@(y == 5 ? "Năm 5 trở lên" : y == 1 ? "Năm nhất" : "Năm " + y)</option>
+                }
+                <option value="0" selected="@(f.StudyYear == 0)">Chưa rõ khóa</option>
+            </select>
+        </div>
+        <div>
+            <label class="form-label" for="policy">Đối tượng</label>
+            <select class="form-select" id="policy" name="policy" data-autosubmit>
+                <option value="">Tất cả</option>
+                <option value="-1" selected="@(f.Policy == -1)">Mọi diện ưu tiên</option>
+                <option value="0" selected="@(f.Policy == 0)">Không thuộc diện nào</option>
+                @foreach (var p in Model.Policies)
+                {
+                    <option value="@p.Id" selected="@(f.Policy == p.Id)">@p.Name</option>
+                }
+            </select>
+        </div>
+        <div>
+            <label class="form-label" for="status">Tình trạng</label>
+            <select class="form-select" id="status" name="status" asp-items='Ui.EnumOptions(f.Status, "Tất cả")' data-autosubmit></select>
+        </div>
+        <div>
+            <label class="form-label" for="gender">Giới tính</label>
+            <select class="form-select" id="gender" name="gender" data-autosubmit>
+                <option value="">Tất cả</option>
+                <option value="Nam" selected="@(f.Gender == "Nam")">Nam</option>
+                <option value="Nữ" selected="@(f.Gender == "Nữ")">Nữ</option>
+            </select>
+        </div>
+        <div>
+            <label class="form-label" for="faculty">Khoa</label>
+            <select class="form-select" id="faculty" name="faculty" data-autosubmit>
+                <option value="">Tất cả</option>
+                @foreach (var fa in Model.Faculties)
+                {
+                    <option value="@fa" selected="@(f.Faculty == fa)">@fa</option>
+                }
+            </select>
+        </div>
+        <div class="d-flex gap-2"><button class="btn btn-primary" type="submit"><i data-lucide="search"></i> Lọc</button><a class="btn btn-light" asp-action="Index">Xóa lọc</a></div>
+    </form>
+    @if (Model.Result.Total == 0)
+    {
+        <div class="empty"><i data-lucide="search-x"></i>Không có sinh viên phù hợp.</div>
+    }
+    else
+    {
+        <div class="table-wrap"><table class="table-x">
+            <thead><tr><th>Sinh viên</th><th>Quốc tịch</th><th>Năm học</th><th>Khoa</th><th>Chỗ ở</th><th>Đối tượng ưu tiên</th><th>Tài khoản</th></tr></thead>
+            <tbody>
+            @foreach (var s in Model.Result.Items)
+            {
+                <tr class="@(s.PolicyActive ? "row-priority" : "")">
+                    <td><a asp-action="Details" asp-route-id="@s.Id" class="fw-semi">@s.FullName</a><div class="small muted">@s.Id @(string.IsNullOrEmpty(s.Gender) ? "" : "· " + s.Gender)</div></td>
+                    <td>@Ui.Nationality(s.Nationality)</td>
+                    <td>@StudentPolicy.StudyYearLabel(s.CourseStartYear, today)</td>
+                    <td class="small">@s.Faculty</td>
+                    <td>
+                        @if (s.RoomCode is not null)
+                        {
+                            <span class="fw-semi">@s.RoomCode</span><span class="muted"> / @s.BedNumber</span>
+                        }
+                        else
+                        {
+                            @Ui.Status(s.Status)
+                        }
+                    </td>
+                    <td>
+                        @if (s.PolicyName is null)
+                        {
+                            <span class="muted">—</span>
+                        }
+                        else
+                        {
+                            @Ui.Badge(s.PolicyName + (s.PolicyDiscount > 0 ? $" · {s.PolicyDiscount}%" : ""), s.PolicyActive ? "violet" : "gray")
+                            if (!s.PolicyActive)
+                            {
+                                <div class="small text-danger">Hết hiệu lực</div>
+                            }
+                        }
+                    </td>
+                    <td>@(s.HasAccount ? Ui.Badge("Đã kích hoạt", "green") : Ui.Badge("Chưa", "gray"))</td>
+                </tr>
+            }
+            </tbody>
+        </table></div>
+    }
+    <partial name="_Pager" model="Ui.Pager(Model.Result)" />
+</div>

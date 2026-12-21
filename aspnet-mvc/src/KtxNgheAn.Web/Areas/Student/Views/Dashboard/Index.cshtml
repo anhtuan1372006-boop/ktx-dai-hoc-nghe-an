@@ -1,0 +1,143 @@
+@model StudentDashboardViewModel
+@inject IClock Clock
+@{
+    var s = Model.Student;
+    ViewData["Title"] = "Xin chào, " + s.FullName;
+    var today = Clock.Today;
+    var prioritized = Model.ActivePolicy?.AllocationPriority > 0;
+    var owed = Model.OpenInvoices.Where(i => i.Status == InvoiceStatus.Unpaid).Sum(i => i.Total);
+}
+<div class="row g-3 mb-3">
+    <div class="col-sm-6 col-xl-3"><div class="card-x stat position-relative"><div class="stat-icon"><i data-lucide="bed-double"></i></div><div><div class="value">@(s.RoomCode is null ? "—" : s.RoomCode)</div><div class="label">@(s.BedNumber is null ? "Chưa xếp phòng" : $"Giường {s.BedNumber}")</div></div></div></div>
+    <div class="col-sm-6 col-xl-3"><div class="card-x stat position-relative"><div class="stat-icon amber"><i data-lucide="receipt"></i></div><div><div class="value">@Ui.Money(owed)</div><div class="label">Cần thanh toán</div></div><a class="stretched" asp-controller="Invoices" asp-action="Index" aria-label="Xem hóa đơn"></a></div></div>
+    <div class="col-sm-6 col-xl-3"><div class="card-x stat position-relative"><div class="stat-icon blue"><i data-lucide="wrench"></i></div><div><div class="value">@Model.OpenRepairs</div><div class="label">Yêu cầu sửa chữa đang mở</div></div><a class="stretched" asp-controller="Repairs" asp-action="Index" aria-label="Xem yêu cầu sửa chữa"></a></div></div>
+    <div class="col-sm-6 col-xl-3"><div class="card-x stat"><div class="stat-icon violet"><i data-lucide="graduation-cap"></i></div><div><div class="value fs-5">@Model.StudyYear</div><div class="label">@s.Nationality.Label() · Khóa @(string.IsNullOrEmpty(s.Course) ? "—" : s.Course)</div></div></div></div>
+</div>
+
+<div class="row g-3">
+    <div class="col-lg-7">
+        @if (s.Status != ResidencyStatus.Living)
+        {
+            <div class="card-x card-body mb-3">
+                @if (Model.OpenApplication is { } app)
+                {
+                    <h2 class="h6">Hồ sơ @app.Code — @Ui.Status(app.Status)</h2>
+                    <p class="mb-2">Đăng ký giường @app.BedNumber phòng @app.RoomCode, nộp lúc @Format.DateTime(app.SubmittedAt).</p>
+                    @if (app.Status == ApplicationStatus.NeedsMoreInfo)
+                    {
+                        <div class="note-box mb-2"><b>Ban quản lý yêu cầu:</b> @app.AdminNote</div>
+                    }
+                    <a class="btn btn-soft btn-sm" asp-controller="Applications" asp-action="Index">Xem hồ sơ</a>
+                }
+                else
+                {
+                    <h2 class="h6">Bạn chưa có chỗ ở trong ký túc xá</h2>
+                    <p class="muted">Chọn phòng còn giường trống và gửi hồ sơ đăng ký. @(prioritized ? "Bạn thuộc diện ưu tiên nên hồ sơ sẽ được xét trước." : "")</p>
+                    <a class="btn btn-primary" asp-area="" asp-controller="Rooms" asp-action="Index" asp-route-onlyAvailable="true"><i data-lucide="search"></i> Tìm phòng trống</a>
+                }
+            </div>
+        }
+
+        <div class="card-x mb-3">
+            <div class="card-head"><h2>Hóa đơn chưa hoàn tất</h2><a class="small" asp-controller="Invoices" asp-action="Index">Tất cả</a></div>
+            @if (Model.OpenInvoices.Count == 0)
+            {
+                <div class="empty"><i data-lucide="badge-check"></i>Bạn không còn khoản nào phải thanh toán.</div>
+            }
+            else
+            {
+                <div class="table-wrap"><table class="table-x">
+                    <thead><tr><th>Mã</th><th>Kỳ</th><th>Hạn</th><th class="text-end">Số tiền</th><th>Trạng thái</th></tr></thead>
+                    <tbody>
+                    @foreach (var i in Model.OpenInvoices)
+                    {
+                        <tr><td><a asp-controller="Invoices" asp-action="Details" asp-route-id="@i.Id">@i.Code</a></td><td>@i.Period</td><td>@Format.Date(i.DueDate)</td><td class="text-end fw-semi">@Ui.Money(i.Total)</td><td>@Ui.Status(i, today)</td></tr>
+                    }
+                    </tbody>
+                </table></div>
+            }
+        </div>
+
+        <div class="card-x">
+            <div class="card-head"><h2>Thông báo mới</h2><a class="small" asp-controller="Notifications" asp-action="Index">Tất cả</a></div>
+            @foreach (var n in Model.Notifications)
+            {
+                <div class="p-3 border-bottom">
+                    <div class="d-flex gap-2 align-items-center mb-1">@Ui.Badge(n.Category, n.StudentId is null ? "blue" : "violet")<span class="muted small">@Format.DateTime(n.CreatedAt)</span>
+                    @if (n.StudentId is not null)
+                    {
+                        <span class="small muted">· Gửi riêng bạn</span>
+                    }
+                    </div>
+                    <div class="fw-semi">@n.Title</div><div class="muted small">@n.Summary</div>
+                </div>
+            }
+        </div>
+    </div>
+
+    <div class="col-lg-5">
+        <div class="card-x mb-3">
+            <div class="card-head"><h2>Chỗ ở &amp; hợp đồng</h2></div>
+            <div class="card-body">
+                @if (Model.Contract is { } c)
+                {
+                    <dl class="dl-x">
+                        <dt>Hợp đồng</dt><dd>@c.Code @Ui.Status(c.Status)</dd>
+                        <dt>Phòng / giường</dt><dd>@c.RoomCode / @c.BedNumber</dd>
+                        <dt>Thời hạn</dt><dd>@Format.Date(c.StartDate) – @Format.Date(c.EndDate)</dd>
+                        <dt>Phí theo hợp đồng</dt><dd>@Ui.Money(c.MonthlyFee) / tháng</dd>
+                    </dl>
+                    @if (c.Status == ContractStatus.AwaitingHandover)
+                    {
+                        <div class="note-box mt-2">Mang CCCD đến văn phòng Ban quản lý để nhận phòng. Hợp đồng có hiệu lực sau khi bàn giao.</div>
+                    }
+                    else if (c.EndDate.DayNumber - today.DayNumber <= 30)
+                    {
+                        <div class="note-box mt-2">Hợp đồng sắp hết hạn (@Format.Date(c.EndDate)). Liên hệ Ban quản lý nếu muốn gia hạn.</div>
+                    }
+                }
+                else
+                {
+                    <p class="muted mb-0">Chưa có hợp đồng lưu trú còn hiệu lực.</p>
+                }
+                @if (Model.Roommates.Count > 0)
+                {
+                    <div class="small-caps mt-3 mb-1">Bạn cùng phòng</div>
+                    <ul class="list-unstyled mb-0 d-grid gap-1">
+                        @foreach (var m in Model.Roommates)
+                        {
+                            <li>Giường @m.BedNumber · @Format.MaskName(m.FullName) @(m.Nationality != Nationality.Vietnam ? Ui.Nationality(m.Nationality) : HtmlString.Empty)</li>
+                        }
+                    </ul>
+                }
+            </div>
+        </div>
+        <div class="card-x">
+            <div class="card-head"><h2>Ưu tiên &amp; miễn giảm</h2></div>
+            <div class="card-body">
+                @if (Model.ActivePolicy is { } p)
+                {
+                    <div class="mb-2">@Ui.PolicyBadge(p) @Ui.PriorityFlag(p)</div>
+                    <ul class="small mb-2">
+                        <li>Tiền phòng: @(p.RoomFeeDiscountPercent == 100 ? "miễn hoàn toàn" : $"giảm {p.RoomFeeDiscountPercent}%")</li>
+                        <li>Điện nước: @(p.ExemptUtilities ? "được miễn" : "đóng theo chỉ số")</li>
+                        <li>Hiệu lực: @(s.PolicyValidUntil is { } u ? "đến " + Format.Date(u) : "không thời hạn")</li>
+                    </ul>
+                    @if (!string.IsNullOrEmpty(s.PolicyNote))
+                    {
+                        <div class="note-box">@s.PolicyNote</div>
+                    }
+                }
+                else if (s.FeePolicy is not null)
+                {
+                    <p class="mb-0">Ưu đãi <b>@s.FeePolicy.Name</b> đã hết hiệu lực@(s.PolicyValidUntil is { } u2 ? " từ " + Format.Date(u2) : ""). Nộp lại giấy tờ tại Ban quản lý để tiếp tục được hưởng.</p>
+                }
+                else
+                {
+                    <p class="muted mb-2">Bạn chưa thuộc diện miễn giảm nào.</p>
+                    <a class="small" asp-area="" asp-controller="Home" asp-action="Policies">Xem các đối tượng được miễn giảm</a>
+                }
+            </div>
+        </div>
+    </div>
+</div>

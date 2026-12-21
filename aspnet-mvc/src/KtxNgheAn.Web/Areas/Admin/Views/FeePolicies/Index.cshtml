@@ -1,0 +1,34 @@
+@model List<FeePolicyRow>
+@{
+    ViewData["Title"] = "Đối tượng ưu tiên, miễn giảm";
+}
+@section Actions { <a class="btn btn-primary btn-sm" asp-action="Create"><i data-lucide="plus"></i> Thêm đối tượng</a> }
+<div class="note-box mb-3"><i data-lucide="info"></i> Mức giảm được áp dụng tự động khi lập hóa đơn (tiền phòng giảm theo %, có thể miễn cả điện nước). Mức ưu tiên quyết định thứ tự xét hồ sơ đăng ký: số lớn xét trước, cùng mức thì ai nộp trước xét trước.</div>
+<div class="card-x">
+    <div class="table-wrap"><table class="table-x">
+        <thead><tr><th>Đối tượng</th><th>Tiền phòng</th><th>Điện nước</th><th>Ưu tiên</th><th>Sinh viên</th><th>Trạng thái</th><th></th></tr></thead>
+        <tbody>
+        @foreach (var r in Model)
+        {
+            var p = r.Policy;
+            <tr>
+                <td><div class="fw-semi">@p.Name</div><div class="small muted">@p.Description</div><div class="small"><i data-lucide="paperclip"></i> @p.RequiredEvidence</div></td>
+                <td>@Ui.Badge(p.RoomFeeDiscountPercent == 100 ? "Miễn 100%" : $"Giảm {p.RoomFeeDiscountPercent}%", p.RoomFeeDiscountPercent > 0 ? "violet" : "gray")</td>
+                <td>@(p.ExemptUtilities ? Ui.Badge("Miễn", "violet") : Ui.Badge("Đóng", "gray"))</td>
+                <td>@(p.AllocationPriority > 0 ? Ui.Badge($"{p.AllocationPriority}/10", "red") : Ui.Badge("Không", "gray"))</td>
+                <td class="text-nowrap"><a asp-controller="Students" asp-action="Index" asp-route-policy="@p.Id">@r.Living đang ở</a><div class="small muted">@r.Students tổng</div></td>
+                <td>@(p.IsActive ? Ui.Badge("Đang áp dụng", "green") : Ui.Badge("Tạm ngừng", "gray"))</td>
+                <td class="text-end text-nowrap">
+                    <a class="btn btn-sm btn-light" asp-action="Edit" asp-route-id="@p.Id"><i data-lucide="pencil"></i> Sửa</a>
+                    @if (r.Students == 0)
+                    {
+                        <form method="post" asp-action="Delete" asp-route-id="@p.Id" class="d-inline" data-confirm="Xóa đối tượng &quot;@p.Name&quot;?">
+                            <button class="btn btn-sm btn-light text-danger" type="submit" aria-label="Xóa"><i data-lucide="trash-2"></i></button>
+                        </form>
+                    }
+                </td>
+            </tr>
+        }
+        </tbody>
+    </table></div>
+</div>

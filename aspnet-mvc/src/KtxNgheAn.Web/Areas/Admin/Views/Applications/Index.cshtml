@@ -1,0 +1,62 @@
+@model ApplicationIndexViewModel
+@{
+    ViewData["Title"] = "Hồ sơ đăng ký lưu trú";
+    int C(ApplicationStatus s) => Model.Counts.GetValueOrDefault(s);
+}
+<div class="card-x">
+    <div class="tabs">
+        @foreach (var s in new[] { ApplicationStatus.Pending, ApplicationStatus.NeedsMoreInfo, ApplicationStatus.Approved, ApplicationStatus.Rejected, ApplicationStatus.Cancelled })
+        {
+            <a class="@(Model.Status == s ? "active" : "")" asp-action="Index" asp-route-status="@s">@s.Label()<span class="n">@C(s)</span></a>
+        }
+        <a class="@(Model.Status is null ? "active" : "")" href="?status=">Tất cả</a>
+    </div>
+    <form method="get" class="filters">
+        <input type="hidden" name="status" value="@Model.Status" />
+        <div><label class="form-label" for="q">Tìm kiếm</label><input class="form-control" id="q" name="q" value="@Model.Q" placeholder="Mã hồ sơ, mã SV, họ tên, phòng" /></div>
+        <button class="btn btn-primary" type="submit"><i data-lucide="search"></i> Tìm</button>
+        @if (Model.Status is ApplicationStatus.Pending)
+        {
+            <div class="ms-auto small muted align-self-center"><i data-lucide="info"></i> Sắp xếp: mức ưu tiên của đối tượng (cao → thấp), cùng mức thì nộp trước xét trước.</div>
+        }
+    </form>
+    @if (Model.Result.Total == 0)
+    {
+        <div class="empty"><i data-lucide="inbox"></i>Không có hồ sơ.</div>
+    }
+    else
+    {
+        <div class="table-wrap"><table class="table-x">
+            <thead><tr><th>Hồ sơ</th><th>Sinh viên</th><th>Phân loại</th><th>Đối tượng ưu tiên</th><th>Giường đăng ký</th><th>Nộp lúc</th><th>Trạng thái</th></tr></thead>
+            <tbody>
+            @foreach (var r in Model.Result.Items)
+            {
+                var a = r.Application;
+                <tr class="@(r.Priority > 0 && a.Status == ApplicationStatus.Pending ? "row-priority" : "")">
+                    <td><a asp-action="Details" asp-route-id="@a.Id" class="fw-semi">@a.Code</a><div class="small muted">@a.Type</div></td>
+                    <td>@r.StudentName<div class="small muted">@a.StudentId</div></td>
+                    <td class="text-nowrap">@Ui.Nationality(r.Nationality) <span class="small">@StudentPolicy.StudyYearLabel(r.CourseStartYear, Model.Today)</span></td>
+                    <td>
+                        @if (r.PolicyName is null)
+                        {
+                            <span class="muted">—</span>
+                        }
+                        else
+                        {
+                            @Ui.Badge(r.PolicyName, r.Priority > 0 ? "red" : "gray")
+                            if (r.Priority > 0)
+                            {
+                                <div class="small muted">Mức ưu tiên @r.Priority/10</div>
+                            }
+                        }
+                    </td>
+                    <td>@a.RoomCode / @a.BedNumber</td>
+                    <td class="small">@Format.DateTime(a.SubmittedAt)</td>
+                    <td>@Ui.Status(a.Status)</td>
+                </tr>
+            }
+            </tbody>
+        </table></div>
+    }
+    <partial name="_Pager" model="Ui.Pager(Model.Result)" />
+</div>

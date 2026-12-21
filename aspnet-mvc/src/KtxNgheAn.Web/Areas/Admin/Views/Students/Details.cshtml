@@ -1,0 +1,187 @@
+@model StudentDetailsViewModel
+@{
+    var s = Model.Student;
+    ViewData["Title"] = s.FullName + " · " + s.Id;
+    var today = Model.Today;
+    var f = Model.Form;
+    var here = Context.Request.Path.ToString();
+}
+<div class="row g-3">
+    <div class="col-xl-5">
+        <div class="card-x mb-3">
+            <div class="card-head"><h2>Thông tin sinh viên</h2>@Ui.Status(s.Status)</div>
+            <div class="card-body">
+                <div class="d-flex flex-wrap gap-1 mb-3">
+                    @Ui.Nationality(s.Nationality) @Ui.Badge(Model.StudyYear, "gray") @Ui.PolicyBadge(Model.ActivePolicy) @Ui.PriorityFlag(Model.ActivePolicy)
+                </div>
+                <dl class="dl-x">
+                    <dt>Ngày sinh</dt><dd>@Format.Date(s.DateOfBirth)</dd>
+                    <dt>Giới tính</dt><dd>@(string.IsNullOrEmpty(s.Gender) ? "—" : s.Gender)</dd>
+                    <dt>Khoa / lớp</dt><dd>@s.Faculty · @s.ClassName</dd>
+                    <dt>Khóa</dt><dd>@(string.IsNullOrEmpty(s.Course) ? "—" : s.Course)</dd>
+                    <dt>Liên hệ</dt><dd>@s.Phone · @s.Email</dd>
+                    <dt>Khẩn cấp</dt><dd>@(string.IsNullOrEmpty(s.EmergencyName) ? "—" : $"{s.EmergencyName} ({s.EmergencyRelation}) {s.EmergencyPhone}")</dd>
+                    <dt>Chỗ ở</dt><dd>@(s.RoomCode is null ? "—" : $"Phòng {s.RoomCode}, giường {s.BedNumber}")</dd>
+                    <dt>Hạn tạm trú</dt><dd>@(s.ResidenceExpiry is null ? "—" : Format.Date(s.ResidenceExpiry))</dd>
+                </dl>
+                @if (!string.IsNullOrEmpty(s.AdminNote))
+                {
+                    <div class="note-box mt-3"><b>Ghi chú nội bộ:</b> @s.AdminNote</div>
+                }
+            </div>
+        </div>
+
+        <form method="post" asp-action="Classify" class="card-x mb-3">
+            <div class="card-head"><h2><i data-lucide="hand-heart"></i> Phân loại &amp; miễn giảm</h2></div>
+            <div class="card-body">
+                <input type="hidden" name="StudentId" value="@s.Id" />
+                <div class="row g-3">
+                    <div class="col-sm-6">
+                        <label class="form-label" for="Nationality">Quốc tịch</label>
+                        <select class="form-select" id="Nationality" name="Nationality" asp-items="Ui.EnumOptions<Nationality>(f.Nationality)" data-nationality></select>
+                    </div>
+                    <div class="col-sm-6" data-foreign-only>
+                        <label class="form-label" for="ResidenceExpiry">Hạn thị thực / tạm trú</label>
+                        <input class="form-control" type="date" id="ResidenceExpiry" name="ResidenceExpiry" value="@f.ResidenceExpiry?.ToString("yyyy-MM-dd")" />
+                    </div>
+                    <div class="col-12">
+                        <label class="form-label" for="FeePolicyId">Đối tượng ưu tiên, miễn giảm</label>
+                        <select class="form-select" id="FeePolicyId" name="FeePolicyId">
+                            <option value="">Không thuộc diện nào (đóng đủ phí)</option>
+                            @foreach (var p in Model.Policies)
+                            {
+                                <option value="@p.Id" selected="@(f.FeePolicyId == p.Id)" disabled="@(!p.IsActive && f.FeePolicyId != p.Id)">@p.Name — giảm @p.RoomFeeDiscountPercent%@(p.ExemptUtilities ? ", miễn điện nước" : "")@(p.IsActive ? "" : " (tạm ngừng)")</option>
+                            }
+                        </select>
+                    </div>
+                    <div class="col-sm-8">
+                        <label class="form-label" for="PolicyNote">Căn cứ / ghi chú miễn giảm</label>
+                        <input class="form-control" id="PolicyNote" name="PolicyNote" value="@f.PolicyNote" maxlength="300" placeholder="Số quyết định, giấy tờ đã nộp, ngày nộp…" />
+                    </div>
+                    <div class="col-sm-4">
+                        <label class="form-label" for="PolicyValidUntil">Hưởng đến ngày</label>
+                        <input class="form-control" type="date" id="PolicyValidUntil" name="PolicyValidUntil" value="@f.PolicyValidUntil?.ToString("yyyy-MM-dd")" />
+                    </div>
+                    <div class="col-12">
+                        <label class="form-label" for="AdminNote">Ghi chú nội bộ (sinh viên không xem được)</label>
+                        <textarea class="form-control" id="AdminNote" name="AdminNote" rows="2" maxlength="1000">@f.AdminNote</textarea>
+                    </div>
+                </div>
+                <p class="small muted mt-2 mb-2">Mức miễn giảm tự áp dụng khi lập hóa đơn các kỳ sau; hóa đơn đã lập không thay đổi. Hồ sơ đăng ký của sinh viên diện ưu tiên được xếp lên đầu hàng chờ duyệt.</p>
+                <button class="btn btn-primary" type="submit"><i data-lucide="save"></i> Lưu phân loại</button>
+            </div>
+        </form>
+
+        <div class="card-x">
+            <div class="card-head"><h2><i data-lucide="key-round"></i> Tài khoản</h2></div>
+            <div class="card-body">
+                @if (Model.Account is null)
+                {
+                    <p class="muted mb-0">Sinh viên chưa kích hoạt tài khoản.</p>
+                }
+                else
+                {
+                    <p class="mb-2">Tên đăng nhập <b>@Model.Account.UserName</b> · @(Model.Account.IsActive ? Ui.Badge("Đang hoạt động", "green") : Ui.Badge("Đã khóa", "red"))
+                        @if (Model.Account.LockoutEndUtc > DateTime.UtcNow)
+                        {
+                            @Ui.Badge("Tạm khóa do nhập sai mật khẩu", "amber")
+                        }
+                    </p>
+                    <div class="d-flex flex-wrap gap-2">
+                        <form method="post" asp-action="SetAccount" asp-route-id="@s.Id">
+                            <input type="hidden" name="active" value="@(!Model.Account.IsActive || Model.Account.LockoutEndUtc > DateTime.UtcNow ? "true" : "false")" />
+                            <button class="btn btn-light btn-sm" type="submit">
+                                @if (Model.Account.IsActive && !(Model.Account.LockoutEndUtc > DateTime.UtcNow))
+                                {
+                                    <span><i data-lucide="lock"></i> Khóa tài khoản</span>
+                                }
+                                else
+                                {
+                                    <span><i data-lucide="lock-open"></i> Mở khóa</span>
+                                }
+                            </button>
+                        </form>
+                        <form method="post" asp-action="ResetAccount" asp-route-id="@s.Id" data-confirm="Xóa tài khoản để sinh viên kích hoạt lại (dùng khi quên mật khẩu)?">
+                            <button class="btn btn-light btn-sm text-danger" type="submit"><i data-lucide="rotate-ccw"></i> Đặt lại (quên mật khẩu)</button>
+                        </form>
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+
+    <div class="col-xl-7">
+        <div class="card-x mb-3">
+            <div class="card-head"><h2><i data-lucide="file-signature"></i> Hợp đồng</h2></div>
+            @if (Model.Contracts.Count == 0)
+            {
+                <div class="empty">Chưa có hợp đồng.</div>
+            }
+            else
+            {
+                <div class="table-wrap"><table class="table-x">
+                    <thead><tr><th>Mã</th><th>Phòng</th><th>Thời hạn</th><th class="text-end">Phí</th><th>Trạng thái</th></tr></thead>
+                    <tbody>
+                    @foreach (var c in Model.Contracts)
+                    {
+                        <tr><td class="fw-semi">@c.Code</td><td>@c.RoomCode / @c.BedNumber</td><td class="small">@Format.Date(c.StartDate) – @Format.Date(c.EndedDate ?? c.EndDate)</td><td class="text-end">@Ui.Money(c.MonthlyFee)</td><td>@Ui.Status(c.Status)</td></tr>
+                    }
+                    </tbody>
+                </table></div>
+            }
+        </div>
+
+        @if (s.Status == ResidencyStatus.Living)
+        {
+            <form method="post" asp-action="Transfer" asp-route-id="@s.Id" class="card-x mb-3" data-confirm="Điều chuyển sinh viên sang giường mới? Hợp đồng hiện tại sẽ kết thúc và lập hợp đồng mới.">
+                <div class="card-head"><h2><i data-lucide="arrow-right-left"></i> Điều chuyển phòng</h2></div>
+                <div class="card-body row g-2 align-items-end">
+                    <div class="col-sm-3"><label class="form-label" for="room">Phòng mới</label><input class="form-control text-uppercase" id="room" name="room" required maxlength="10" placeholder="B204" /></div>
+                    <div class="col-sm-2"><label class="form-label" for="bed">Giường</label><input class="form-control" type="number" id="bed" name="bed" min="1" max="12" required /></div>
+                    <div class="col-sm-3"><label class="form-label" for="date">Từ ngày</label><input class="form-control" type="date" id="date" name="date" value="@today.ToString("yyyy-MM-dd")" required /></div>
+                    <div class="col-sm-4"><label class="form-label" for="reason">Lý do</label><input class="form-control" id="reason" name="reason" required maxlength="200" placeholder="Theo nguyện vọng, sửa chữa phòng…" /></div>
+                    <div class="col-12"><button class="btn btn-soft" type="submit"><i data-lucide="arrow-right-left"></i> Điều chuyển</button></div>
+                </div>
+            </form>
+        }
+
+        <div class="card-x mb-3">
+            <div class="card-head"><h2><i data-lucide="receipt"></i> Hóa đơn gần đây</h2><a class="small" asp-controller="Invoices" asp-action="Index" asp-route-q="@s.Id" asp-route-status="">Tất cả</a></div>
+            @if (Model.Invoices.Count == 0)
+            {
+                <div class="empty">Chưa có hóa đơn.</div>
+            }
+            else
+            {
+                <div class="table-wrap"><table class="table-x">
+                    <thead><tr><th>Mã</th><th>Kỳ</th><th class="text-end">Số tiền</th><th>Trạng thái</th></tr></thead>
+                    <tbody>
+                    @foreach (var i in Model.Invoices)
+                    {
+                        <tr><td><a asp-controller="Invoices" asp-action="Details" asp-route-id="@i.Id">@i.Code</a></td><td>@i.Period</td><td class="text-end">@Ui.Money(i.Total)</td><td>@Ui.Status(i, today)</td></tr>
+                    }
+                    </tbody>
+                </table></div>
+            }
+        </div>
+
+        <div class="card-x">
+            <div class="card-head"><h2><i data-lucide="file-check-2"></i> Hồ sơ đăng ký</h2></div>
+            @if (Model.Applications.Count == 0)
+            {
+                <div class="empty">Chưa có hồ sơ.</div>
+            }
+            else
+            {
+                <div class="table-wrap"><table class="table-x">
+                    <tbody>
+                    @foreach (var a in Model.Applications)
+                    {
+                        <tr><td><a asp-controller="Applications" asp-action="Details" asp-route-id="@a.Id" class="fw-semi">@a.Code</a></td><td>@a.RoomCode / @a.BedNumber</td><td class="small">@Format.DateTime(a.SubmittedAt)</td><td>@Ui.Status(a.Status)</td></tr>
+                    }
+                    </tbody>
+                </table></div>
+            }
+        </div>
+    </div>
+</div>

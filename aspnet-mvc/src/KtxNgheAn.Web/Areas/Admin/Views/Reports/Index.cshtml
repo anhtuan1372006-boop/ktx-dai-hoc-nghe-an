@@ -1,0 +1,74 @@
+@model ReportsViewModel
+@{
+    ViewData["Title"] = "Báo cáo thống kê";
+    var maxBilled = Math.Max(1L, Model.Revenue.Select(r => r.Billed).DefaultIfEmpty(0).Max());
+}
+@section Actions {
+    <form method="get" class="d-flex gap-2">
+        <select class="form-select form-select-sm" name="year" data-autosubmit aria-label="Năm">
+            @foreach (var y in Model.Years)
+            {
+                <option value="@y" selected="@(y == Model.Year)">Năm @y</option>
+            }
+        </select>
+    </form>
+    <a class="btn btn-light btn-sm" asp-controller="Invoices" asp-action="ExportUnpaid"><i data-lucide="download"></i> Công nợ CSV</a>
+    <button class="btn btn-light btn-sm" type="button" data-print><i data-lucide="printer"></i> In</button>
+}
+<p class="small muted">Số liệu truy vấn trực tiếp bằng ADO.NET (<code>SqlConnection</code>, <code>SqlCommand</code> có tham số, <code>SqlDataReader</code>) và thủ tục lưu trữ <code>dbo.usp_OccupancyByFloor</code>.</p>
+<div class="card-x mb-3">
+    <div class="card-head"><h2>Doanh thu năm @Model.Year</h2></div>
+    @if (Model.Revenue.Count == 0)
+    {
+        <div class="empty">Chưa có hóa đơn trong năm này.</div>
+    }
+    else
+    {
+        <div class="table-wrap"><table class="table-x">
+            <thead><tr><th>Kỳ</th><th class="text-end">Hóa đơn</th><th class="text-end">Phải thu</th><th class="text-end">Đã thu</th><th class="text-end">Còn nợ</th><th class="text-end">Miễn phí</th><th style="width:28%">Tỷ lệ thu</th></tr></thead>
+            <tbody>
+            @foreach (var r in Model.Revenue)
+            {
+                var pct = r.Billed == 0 ? 100 : (int)(r.Collected * 100 / r.Billed);
+                <tr>
+                    <td class="fw-semi">@r.Month.ToString("00")/@r.Year</td><td class="text-end">@r.Invoices</td><td class="text-end">@Ui.Money(r.Billed)</td>
+                    <td class="text-end text-success">@Ui.Money(r.Collected)</td><td class="text-end @(r.Outstanding > 0 ? "text-danger" : "muted")">@Ui.Money(r.Outstanding)</td><td class="text-end">@r.Exempted</td>
+                    <td><div class="d-flex align-items-center gap-2"><div class="bar green flex-grow-1"><span style="width:@pct%"></span></div><span class="small">@pct%</span></div></td>
+                </tr>
+            }
+            <tr class="fw-bold"><td>Cả năm</td><td class="text-end">@Model.Revenue.Sum(r => r.Invoices)</td><td class="text-end">@Ui.Money(Model.Revenue.Sum(r => r.Billed))</td><td class="text-end">@Ui.Money(Model.Revenue.Sum(r => r.Collected))</td><td class="text-end">@Ui.Money(Model.Revenue.Sum(r => r.Outstanding))</td><td class="text-end">@Model.Revenue.Sum(r => r.Exempted)</td><td></td></tr>
+            </tbody>
+        </table></div>
+    }
+</div>
+<div class="row g-3">
+    <div class="col-lg-4">
+        <div class="card-x h-100"><div class="card-head"><h2>Theo quốc tịch</h2></div><div class="card-body"><partial name="_GroupBars" model='(Model.ByNationality, "violet", string.Empty)' /></div></div>
+    </div>
+    <div class="col-lg-4">
+        <div class="card-x h-100"><div class="card-head"><h2>Theo năm học</h2></div><div class="card-body"><partial name="_GroupBars" model="(Model.ByStudyYear, string.Empty, string.Empty)" /></div></div>
+    </div>
+    <div class="col-lg-4">
+        <div class="card-x h-100"><div class="card-head"><h2>Công suất theo tầng</h2></div>
+            <div class="card-body">
+                @foreach (var f in Model.Floors)
+                {
+                    <div class="mb-2"><div class="d-flex justify-content-between small"><span class="fw-semi">Tầng @f.Floor</span><span>@f.Occupied/@f.Beds (@f.Percent%)</span></div><div class="bar blue"><span style="width:@f.Percent%"></span></div></div>
+                }
+            </div>
+        </div>
+    </div>
+    <div class="col-12">
+        <div class="card-x"><div class="card-head"><h2>Theo đối tượng ưu tiên</h2></div>
+            <div class="table-wrap"><table class="table-x">
+                <thead><tr><th>Đối tượng</th><th>Mức giảm tiền phòng</th><th>Miễn điện nước</th><th class="text-end">Đang ở</th><th class="text-end">Tổng hồ sơ</th></tr></thead>
+                <tbody>
+                @foreach (var p in Model.ByPolicy)
+                {
+                    <tr><td class="fw-semi">@p.Policy</td><td>@p.DiscountPercent%</td><td>@(p.ExemptUtilities ? "Có" : "Không")</td><td class="text-end">@p.Living</td><td class="text-end">@p.Students</td></tr>
+                }
+                </tbody>
+            </table></div>
+        </div>
+    </div>
+</div>

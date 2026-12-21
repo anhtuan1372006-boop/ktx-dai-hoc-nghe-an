@@ -246,6 +246,14 @@
       });
     },
   });
+  // Mã QR nhận tiền chỉ tải về sau khi đăng nhập, không nằm trong mã nguồn công khai.
+  let qrUrl=null;
+  App.paymentQr=async()=>{
+    if(qrUrl) return qrUrl;
+    const response=await fetch(base+'/api/payment-qr',{cache:'no-store',headers:{Authorization:'Bearer '+token}});
+    if(!response.ok) return null;
+    return qrUrl=URL.createObjectURL(await response.blob());
+  };
   App.pages['sv-tep']=filePage('student','sv-tep');
   App.pages['ql-tep']=filePage('admin','ql-tep');
   App.SV_NAV.push(['sv-tep','Tệp hồ sơ','folder-open']);
