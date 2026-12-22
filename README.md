@@ -49,7 +49,7 @@ Mật khẩu của bản ASP.NET Core MVC là mật khẩu thử nghiệm, chỉ
 |---|---|---|---|
 | ASP.NET Core MVC | Ban quản lý | `admin` | `QuanLy@2026` |
 | ASP.NET Core MVC | Sinh viên | `SV260001`, `SV260003`, `SV260004` | `SinhVien@2026` |
-| Web GitHub Pages nối SQL Server | Ban quản lý | `admin` | `an920875` |
+| Web GitHub Pages nối SQL Server | Ban quản lý | `admin` | `QuanLy@2026` |
 | Web GitHub Pages nối SQL Server | Sinh viên | Mã sinh viên | Mật khẩu tạm do Ban quản lý cấp sau khi xác minh, phải đổi khi đăng nhập lần đầu |
 
 Khi chạy bản MVC trên máy mới, vào `aspnet-mvc/src/KtxNgheAn.Web`, sao chép `appsettings.Development.example.json` thành `appsettings.Development.json`, rồi điền hai mật khẩu trong bảng vào `Seed:AdminPassword` và `Seed:StudentPassword` trước lần chạy đầu; xem [hướng dẫn bản MVC](aspnet-mvc/README.md).
