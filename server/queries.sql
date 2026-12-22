@@ -8,6 +8,12 @@ SELECT * FROM dbo.HoSoLuuTru;
 SELECT * FROM dbo.HoaDon;
 SELECT * FROM dbo.HopDong;
 SELECT * FROM dbo.YeuCauSuaChua;
+SELECT * FROM dbo.TongQuanKtx;
+SELECT * FROM dbo.ChiTietHoaDon ORDER BY MaHoaDon;
+SELECT * FROM dbo.ChuyenPhong;
+SELECT * FROM dbo.ViPham;
+SELECT * FROM dbo.LichSuGiuong ORDER BY Ngay DESC;
+SELECT * FROM dbo.ThongBao;
 SELECT TOP (100) * FROM dbo.KtxAuditLog ORDER BY Id DESC;
 SELECT FileId,OwnerUsername,FileName,ContentType,ByteSize,Sha256,CreatedAt FROM dbo.KtxFiles ORDER BY CreatedAt DESC;
 -- Payload contains the complete records, persisted by section in a SQL transaction.
