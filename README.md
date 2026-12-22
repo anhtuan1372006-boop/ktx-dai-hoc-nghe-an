@@ -43,16 +43,16 @@ Tài khoản quản lý SQL là `admin`, mật khẩu ngẫu nhiên nằm riêng
 
 ## Tài khoản dùng thử
 
-Kho mã này công khai nên README không ghi mật khẩu. Bảng dưới cho biết mỗi bản dùng tài khoản nào và lấy mật khẩu ở đâu.
+Mật khẩu của bản ASP.NET Core MVC là mật khẩu thử nghiệm, chỉ dùng khi chạy trên máy cá nhân với dữ liệu mẫu.
 
 | Bản | Vai trò | Tài khoản | Mật khẩu |
 |---|---|---|---|
-| ASP.NET Core MVC | Ban quản lý | `admin` | `Seed:AdminPassword` trong `aspnet-mvc/src/KtxNgheAn.Web/appsettings.Development.json` |
-| ASP.NET Core MVC | Sinh viên | `SV260001`, `SV260003`, `SV260004` | `Seed:StudentPassword` trong cùng tệp |
+| ASP.NET Core MVC | Ban quản lý | `admin` | `QuanLy@2026` |
+| ASP.NET Core MVC | Sinh viên | `SV260001`, `SV260003`, `SV260004` | `SinhVien@2026` |
 | Web GitHub Pages nối SQL Server | Ban quản lý | `admin` | Tệp `server/.runtime/QUAN_TRI_KTXNgheAn.txt` trên máy chủ |
 | Web GitHub Pages nối SQL Server | Sinh viên | Mã sinh viên | Mật khẩu tạm do Ban quản lý cấp sau khi xác minh, phải đổi khi đăng nhập lần đầu |
 
-Hai tệp chứa mật khẩu không đưa lên GitHub. Khi chạy bản MVC trên máy mới, sao chép `appsettings.Development.example.json` thành `appsettings.Development.json` rồi tự đặt mật khẩu trước lần chạy đầu; xem [hướng dẫn bản MVC](aspnet-mvc/README.md).
+Khi chạy bản MVC trên máy mới, vào `aspnet-mvc/src/KtxNgheAn.Web`, sao chép `appsettings.Development.example.json` thành `appsettings.Development.json`, rồi điền hai mật khẩu trong bảng vào `Seed:AdminPassword` và `Seed:StudentPassword` trước lần chạy đầu; xem [hướng dẫn bản MVC](aspnet-mvc/README.md).
 
 ### Mã sinh viên để thử trên bản ASP.NET Core MVC
 
