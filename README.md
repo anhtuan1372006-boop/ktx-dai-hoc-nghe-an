@@ -39,16 +39,37 @@ Cloudflare Pages (dự án `ktx-dai-hoc-nghe-an`) theo dõi nhánh `gh-pages`: k
 
 Đã bổ sung API trong `server/`, kết nối database `KTXNgheAn` trên `.\SQLEXPRESS`; xem [hướng dẫn SQL Server](server/README.md). Giao diện GitHub tự đọc địa chỉ API HTTPS từ `api-endpoint.json`; dịch vụ trên máy cập nhật tệp này khi tunnel đổi địa chỉ, không cần sửa mã nguồn mỗi lần. Đường Quick Tunnel hiện tại chỉ là bản thử: máy chủ/API/tunnel phải đang chạy; dịch vụ đã có tác vụ tự khởi động khi đăng nhập Windows và tự cập nhật hostname mới lên GitHub. Chưa phải dịch vụ ổn định 24/7.
 
-Tài khoản quản lý SQL là `admin`, mật khẩu ngẫu nhiên nằm riêng trên máy tại `server/.runtime/QUAN_TRI_KTXNgheAn.txt` (không đưa lên Git). Các tài khoản mẫu bên dưới chỉ áp dụng khi tắt cấu hình API để chạy bản minh họa localStorage; không đăng nhập được vào dữ liệu SQL. Dữ liệu SQL ban đầu là bộ dữ liệu mẫu của kho mã, chưa tự nhập những chỉnh sửa riêng trong từng trình duyệt.
+Tài khoản quản lý SQL là `admin`, mật khẩu ngẫu nhiên nằm riêng trên máy tại `server/.runtime/QUAN_TRI_KTXNgheAn.txt` (không đưa lên Git). Tài khoản mẫu của bản minh họa localStorage cũ không đăng nhập được vào dữ liệu SQL. Dữ liệu SQL ban đầu là bộ dữ liệu mẫu của kho mã, chưa tự nhập những chỉnh sửa riêng trong từng trình duyệt.
 
 ## Tài khoản dùng thử
 
-| Vai trò | Tài khoản | Mật khẩu |
-|---|---|---|
-| Sinh viên | `SV260001` | `12345678` |
-| Ban quản lý | `admin` | `admin123` |
+Kho mã này công khai nên README không ghi mật khẩu. Bảng dưới cho biết mỗi bản dùng tài khoản nào và lấy mật khẩu ở đâu.
 
-Mật khẩu dùng thử chỉ được lưu dưới dạng băm. Để thử luồng kích hoạt tài khoản mới, xem bảng mã sinh viên thử ở mục dưới.
+| Bản | Vai trò | Tài khoản | Mật khẩu |
+|---|---|---|---|
+| ASP.NET Core MVC | Ban quản lý | `admin` | `Seed:AdminPassword` trong `aspnet-mvc/src/KtxNgheAn.Web/appsettings.Development.json` |
+| ASP.NET Core MVC | Sinh viên | `SV260001`, `SV260003`, `SV260004` | `Seed:StudentPassword` trong cùng tệp |
+| Web GitHub Pages nối SQL Server | Ban quản lý | `admin` | Tệp `server/.runtime/QUAN_TRI_KTXNgheAn.txt` trên máy chủ |
+| Web GitHub Pages nối SQL Server | Sinh viên | Mã sinh viên | Mật khẩu tạm do Ban quản lý cấp sau khi xác minh, phải đổi khi đăng nhập lần đầu |
+
+Hai tệp chứa mật khẩu không đưa lên GitHub. Khi chạy bản MVC trên máy mới, sao chép `appsettings.Development.example.json` thành `appsettings.Development.json` rồi tự đặt mật khẩu trước lần chạy đầu; xem [hướng dẫn bản MVC](aspnet-mvc/README.md).
+
+### Mã sinh viên để thử trên bản ASP.NET Core MVC
+
+Trạng thái dưới đây là của dữ liệu mẫu ban đầu, sẽ thay đổi khi duyệt hồ sơ hoặc bàn giao phòng.
+
+| Mã SV | Tình huống |
+|---|---|
+| `SV260401` | Lưu học sinh Lào diện Hiệp định, hồ sơ chờ duyệt, mức ưu tiên 10/10 |
+| `SV260404` | Lưu học sinh Campuchia diện Hiệp định, hồ sơ chờ duyệt, mức ưu tiên 10/10 |
+| `SV260405` | Con liệt sĩ, con thương binh, hồ sơ chờ duyệt |
+| `SV260402` | Hộ nghèo, hồ sơ chờ duyệt |
+| `SV260031` | Dân tộc thiểu số vùng đặc biệt khó khăn, hồ sơ chờ duyệt |
+| `SV260403`, `SV260406`, `SV260023`, `SV260045` | Không thuộc diện ưu tiên, hồ sơ chờ duyệt |
+| `SV260014`, `SV260018` | Đã có giường, hợp đồng chờ bàn giao phòng (Quản lý › Hợp đồng) |
+| `SV260003` | Lưu học sinh Lào đang ở, đã có tài khoản, được miễn giảm theo chính sách |
+
+Ngoài ba tài khoản sinh viên có sẵn, các mã khác tự kích hoạt ở trang **Kích hoạt tài khoản** bằng mã sinh viên, ngày sinh và 4 số cuối CCCD rồi tự đặt mật khẩu; bản MVC không gửi mã qua email hay SMS. Với dữ liệu mẫu, tra hai thông tin này ở cột `DateOfBirth` và `IdCardLast4` của bảng `Students`.
 
 ## Xác minh sinh viên và chống giả mạo (v15 mô phỏng)
 
@@ -73,21 +94,9 @@ Các lớp bảo vệ khác:
 - Nhật ký xác minh ghi mọi lần gửi mã, đăng nhập, đối chiếu, nhập danh sách; không ghi mật khẩu, mã xác nhận hay số CCCD đầy đủ.
 - Dữ liệu từ phiên bản trước được tự chuyển đổi: mật khẩu cũ được băm lại, tài khoản tự tạo trước đây được đánh dấu "chưa liên kết" và phải kích hoạt lại.
 
-Mã sinh viên để thử (bản demo không gửi email/SMS thật; mở **Hộp thư mô phỏng** ở cuối trang kích hoạt để xem mã):
+Bản minh họa không gửi email/SMS thật: mở **Hộp thư mô phỏng** ở cuối trang kích hoạt để xem mã. Các mã thử của riêng bản này hiện ngay trên trang **Kích hoạt tài khoản**.
 
-| Mã SV | Tình huống |
-|---|---|
-| `SV260401`, `SV260402`, `SV260406`, `SV260407` | Có trong danh sách, chưa kích hoạt; mã gửi tới `sv2604xx@st.dhna.edu.vn` |
-| `SV260404` | Chỉ có số điện thoại `0987260404`, mã gửi qua SMS |
-| `SV260405` | Không có kênh liên hệ: không nhận được mã, phải đến Ban quản lý |
-| `SV260403` | Đã thôi học: chỉ nhận thư báo, không có mã |
-| `SV260408` | Bảo lưu: kích hoạt được nhưng không gửi được đăng ký lưu trú |
-| `SV260023` / `12345678` | Đã có tài khoản nhưng đang bảo lưu: bị chặn khi đăng ký và khi duyệt |
-| `SV260031` / `12345678` | Họ tên trên tài khoản khác danh sách trường: cán bộ phải xử lý trước khi duyệt |
-| `SV260045` / `12345678` | Tài khoản cũ không có trong danh sách trường |
-| `SV260014`, `SV260018` | Đang giữ chỗ, chờ đối chiếu CCCD tại quầy (Xác minh › Đối chiếu nhận phòng) |
-
-**Giới hạn của bản chạy trên GitHub Pages:** mọi dữ liệu nằm trong trình duyệt nên người rành kỹ thuật vẫn sửa được dữ liệu trên máy của chính họ. Các quy tắc trong `v15-xacminh-core.js` viết tách khỏi giao diện để chuyển nguyên sang máy chủ khi vận hành thật. Khi đó cần thêm: máy chủ và cơ sở dữ liệu do trường quản lý (đặt tại Việt Nam), gửi email/SMS thật, băm CCCD bằng khóa bí mật của máy chủ (HMAC), giới hạn tần suất theo địa chỉ mạng, đầu đọc CCCD gắn chip có kiểm tra chữ ký số, và tên miền chính thức của trường.
+**Giới hạn của bản minh họa localStorage:** mọi dữ liệu nằm trong trình duyệt nên người rành kỹ thuật vẫn sửa được dữ liệu trên máy của chính họ. Các quy tắc trong `v15-xacminh-core.js` viết tách khỏi giao diện để chuyển nguyên sang máy chủ khi vận hành thật. Khi đó cần thêm: máy chủ và cơ sở dữ liệu do trường quản lý (đặt tại Việt Nam), gửi email/SMS thật, băm CCCD bằng khóa bí mật của máy chủ (HMAC), giới hạn tần suất theo địa chỉ mạng, đầu đọc CCCD gắn chip có kiểm tra chữ ký số, và tên miền chính thức của trường.
 
 ## Cấu trúc thư mục
 
