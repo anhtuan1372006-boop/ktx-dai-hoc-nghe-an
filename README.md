@@ -112,35 +112,54 @@ Bản minh họa không gửi email/SMS thật: mở **Hộp thư mô phỏng** 
 
 ## Chạy trên máy
 
-### Chạy và chỉnh sửa trong VS Code
+Dự án có ba bản chạy riêng. Chọn bản cần xem rồi làm theo mục tương ứng.
 
-Máy cần Python 3 và Microsoft Edge. Không cần cài npm hoặc máy chủ cơ sở dữ liệu.
+| Bản | Cần cài | Địa chỉ |
+|---|---|---|
+| ASP.NET Core MVC | .NET SDK 11, SQL Server Express | `http://localhost:5080` |
+| Web dùng chung dữ liệu SQL Server | Python 3, Node.js, SQL Server Express, ODBC Driver 18 | `http://127.0.0.1:8787` |
+| Bản minh họa localStorage | Python 3 và một trình duyệt | `http://127.0.0.1:8765` |
 
-1. Trong VS Code, chọn **File → Open Folder** và mở thư mục `ktx-dai-hoc-nghe-an` chứa README này.
-2. Nhấn **F5**, chọn **KTX: Chạy bằng Edge**. VS Code chạy máy chủ và mở `http://127.0.0.1:8765`.
-3. Sửa HTML/CSS/JavaScript trong `ktx-website/`, lưu rồi tải lại trang để xem thay đổi.
-4. Dừng máy chủ bằng nút dừng của task trong Terminal hoặc lệnh **Tasks: Terminate Task**.
+### Bản ASP.NET Core MVC
 
-Để chạy thủ công từ Terminal của VS Code, tại thư mục chứa README này:
+Trong VS Code, chọn **File → Open Folder** và mở thư mục chứa README này, nhấn **Ctrl+`** để mở Terminal rồi chạy:
+
+```powershell
+cd aspnet-mvc/src/KtxNgheAn.Web
+dotnet run
+```
+
+Khi Terminal hiện `Now listening on: http://localhost:5080`, mở địa chỉ đó. Nhấn **Ctrl+C** để dừng. Lần chạy đầu, ứng dụng tự tạo cơ sở dữ liệu `KtxNgheAnMvc` và nạp dữ liệu mẫu; xem [hướng dẫn bản MVC](aspnet-mvc/README.md).
+
+### Web dùng chung dữ liệu SQL Server
+
+Cài đặt máy chủ API một lần theo [hướng dẫn SQL Server](server/README.md), sau đó chạy tại thư mục chứa README này:
+
+```powershell
+server/.venv/Scripts/python.exe server/app.py
+```
+
+Mở `http://127.0.0.1:8787`. Trong VS Code có thể dùng **Terminal → Run Task → KTX: API SQL Server**. Máy chủ này đọc giao diện trực tiếp từ `ktx-website/`, nên sửa HTML/CSS/JavaScript rồi tải lại trang là thấy thay đổi.
+
+### Bản minh họa localStorage
+
+Mặc định, giao diện trong `ktx-website/` luôn tìm máy chủ dữ liệu. Nếu chỉ mở bằng máy chủ tĩnh hoặc mở tệp `mo-tren-may.html`, trang sẽ báo "Chưa kết nối được máy chủ dữ liệu". Muốn chạy bản minh họa không cần máy chủ, sửa `ktx-website/js/backend-config.js` thành:
+
+```js
+window.KTX_BACKEND_URL = '';
+```
+
+Sau đó nhấn **F5**, chọn **KTX: Chạy bằng Edge**, hoặc chạy trong Terminal rồi mở `http://127.0.0.1:8765`:
 
 ```bash
 python -m http.server 8765 --bind 127.0.0.1 --directory ktx-website
 ```
 
-Mở `http://127.0.0.1:8765`. Nhấn **Ctrl+C** trong Terminal để dừng.
-Ảnh, biểu tượng Lucide và hai phông chữ được đóng gói cùng dự án. Giao diện có thể chạy trên máy khi mất kết nối Internet.
+Tài khoản mẫu của riêng bản này nằm trong mục hỗ trợ ở trang **Đăng nhập**. Ảnh, biểu tượng Lucide và hai phông chữ được đóng gói cùng dự án nên bản này chạy được khi mất kết nối Internet.
 
-### Bản đóng gói
+Trả lại giá trị `'discover'` trước khi đóng gói hoặc đưa mã lên GitHub; nếu không, trang trực tuyến sẽ ngừng dùng dữ liệu SQL.
 
-Mở `ktx-website/mo-tren-may.html` bằng Chrome, hoặc chạy máy chủ tĩnh:
-
-```bash
-python -m http.server 8765 --directory ktx-dist
-```
-
-rồi vào `http://localhost:8765`.
-
-Sau khi sửa mã nguồn, đóng gói lại:
+### Đóng gói để đăng web
 
 Lệnh đóng gói cần Python 3 và Node.js. Trang chủ được tạo sẵn từ cùng mẫu giao diện dùng trong trình duyệt để công cụ tìm kiếm đọc được nội dung ngay khi tải HTML, kể cả trước khi chạy JavaScript.
 
@@ -149,9 +168,15 @@ python tools/build.py ktx-website
 ```
 
 Trong VS Code có thể nhấn **Ctrl+Shift+B** để chạy cùng lệnh đóng gói.
-Lệnh này tạo lại nội dung `ktx-dist/`; hãy chỉnh sửa trong `ktx-website/`.
+Lệnh này tạo lại nội dung `ktx-dist/` và `ktx-website/mo-tren-may.html`; hãy chỉnh sửa trong `ktx-website/`.
 
 ### Kiểm thử
+
+Kiểm thử bản ASP.NET Core MVC (100 ca, dùng cơ sở dữ liệu kiểm thử riêng):
+
+```bash
+dotnet test aspnet-mvc/KtxNgheAn.slnx
+```
 
 Kiểm thử lõi xác minh (cần Node.js 20 trở lên, không cần cài thêm gói):
 
@@ -159,7 +184,7 @@ Kiểm thử lõi xác minh (cần Node.js 20 trở lên, không cần cài thê
 node --test tests/unit
 ```
 
-Kiểm thử toàn luồng trên giao diện thật: tại thư mục chứa README này, chạy
+Kiểm thử toàn luồng trên giao diện của bản minh họa: tắt kết nối máy chủ như mục **Bản minh họa localStorage**, rồi chạy tại thư mục chứa README này
 
 ```bash
 python -m http.server 8765 --bind 127.0.0.1
