@@ -39,7 +39,7 @@ Cloudflare Pages (dự án `ktx-dai-hoc-nghe-an`) theo dõi nhánh `gh-pages`: k
 
 Đã bổ sung API trong `server/`, kết nối database `KTXNgheAn` trên `.\SQLEXPRESS`; xem [hướng dẫn SQL Server](server/README.md). Giao diện GitHub tự đọc địa chỉ API HTTPS từ `api-endpoint.json`; dịch vụ trên máy cập nhật tệp này khi tunnel đổi địa chỉ, không cần sửa mã nguồn mỗi lần. Đường Quick Tunnel hiện tại chỉ là bản thử: máy chủ/API/tunnel phải đang chạy; dịch vụ đã có tác vụ tự khởi động khi đăng nhập Windows và tự cập nhật hostname mới lên GitHub. Chưa phải dịch vụ ổn định 24/7.
 
-Tài khoản quản lý SQL là `admin`, mật khẩu ngẫu nhiên nằm riêng trên máy tại `server/.runtime/QUAN_TRI_KTXNgheAn.txt` (không đưa lên Git). Tài khoản mẫu của bản minh họa localStorage cũ không đăng nhập được vào dữ liệu SQL. Dữ liệu SQL ban đầu là bộ dữ liệu mẫu của kho mã, chưa tự nhập những chỉnh sửa riêng trong từng trình duyệt.
+Tài khoản quản lý SQL là `admin`, mật khẩu xem ở mục **Tài khoản dùng thử**. Tài khoản mẫu của bản minh họa localStorage cũ không đăng nhập được vào dữ liệu SQL. Dữ liệu SQL ban đầu là bộ dữ liệu mẫu của kho mã, chưa tự nhập những chỉnh sửa riêng trong từng trình duyệt.
 
 ## Tài khoản dùng thử
 
@@ -49,7 +49,7 @@ Mật khẩu của bản ASP.NET Core MVC là mật khẩu thử nghiệm, chỉ
 |---|---|---|---|
 | ASP.NET Core MVC | Ban quản lý | `admin` | `QuanLy@2026` |
 | ASP.NET Core MVC | Sinh viên | `SV260001`, `SV260003`, `SV260004` | `SinhVien@2026` |
-| Web GitHub Pages nối SQL Server | Ban quản lý | `admin` | Tệp `server/.runtime/QUAN_TRI_KTXNgheAn.txt` trên máy chủ |
+| Web GitHub Pages nối SQL Server | Ban quản lý | `admin` | `an920875` |
 | Web GitHub Pages nối SQL Server | Sinh viên | Mã sinh viên | Mật khẩu tạm do Ban quản lý cấp sau khi xác minh, phải đổi khi đăng nhập lần đầu |
 
 Khi chạy bản MVC trên máy mới, vào `aspnet-mvc/src/KtxNgheAn.Web`, sao chép `appsettings.Development.example.json` thành `appsettings.Development.json`, rồi điền hai mật khẩu trong bảng vào `Seed:AdminPassword` và `Seed:StudentPassword` trước lần chạy đầu; xem [hướng dẫn bản MVC](aspnet-mvc/README.md).
